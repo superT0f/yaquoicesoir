@@ -1,0 +1,6 @@
+digest.txt
+data/xmltv_fr.xml
+frontend/dist
+frontend/node_modules
+production
+backend/sql/import_data.sql
