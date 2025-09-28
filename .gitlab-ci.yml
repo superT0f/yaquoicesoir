@@ -9,7 +9,7 @@ create-pages:
     # a pages deploy
     - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
   before_script:
-    - cd frontend && npm i
+    - cd frontend && npm i && cd -
   script:
     - make prod
 
