@@ -19,23 +19,21 @@ frontend:
 
 dev:
 	cd frontend && npm run dev
+deploy:prod push
 prod:
 	cd frontend && npm run build
-clean:
-	@echo "Nettoyage..."
+push: check-prod-link
+	@echo "$(YELLOW)⬆️ Pushing content : $(NC)"
+	@du -hs ./frontend/dist/* ./backend/api/ ./backend/config/
+	@echo "$(YELLOW) to Gandi ...$(NC)"
+	@time rsync -avz --no-owner --no-group ./frontend/dist/* ./backend/ ./production/ \
+		&& echo "$(GREEN)✓ Pushed to Gandi$(NC)" \
+		|| echo "$(RED)❌ Failed to push to Gandi$(NC)"
 check-prod-link:
 	@echo "$(YELLOW)🔍 Checking production link...$(NC)"
 	@grep "<title>YaQuoiCeSoir</title>" ./production/index.html \
 		&& echo "$(GREEN)✓ OK - Valid production sources$(NC)" \
 		|| echo "$(RED)❌ Not a valid production sources$(NC)"
-push: check-prod-link
-	@echo "$(YELLOW)⬆️ Pushing content : $(NC)"
-	@du -hs ./frontend/dist/* ./backend/api/ ./backend/config/
-	@echo "$(YELLOW) to Gandi ...$(NC)"
-	@time rsync -avz --no-owner --no-group ./frontend/dist/* ./backend/api/ ./backend/config/ ./production/ \
-		&& echo "$(GREEN)✓ Pushed to Gandi$(NC)" \
-		|| echo "$(RED)❌ Failed to push to Gandi$(NC)"
-
 mount:
 	@echo "$(YELLOW)⛰️ Mounting Gandi to ./production...$(NC)"
 	@mkdir ./production || (echo "$(YELLOW)./production already exists$(NC)" ; exit 1)
