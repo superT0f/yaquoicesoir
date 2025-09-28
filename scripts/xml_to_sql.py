@@ -21,6 +21,33 @@ CHANNEL_WHITELIST = {
     'TMC.fr'
 }
 
+def enhance_category_detection(programme_data):
+    """
+    Améliore la détection des catégories pour une meilleure pondération
+    """
+    title = programme_data['title'].lower()
+    description = programme_data['description'].lower()
+    
+    # Détection avancée des catégories
+    film_keywords = ['film', 'cinema', 'long métrage', 'feature']
+    series_keywords = ['série', 'serie', 'épisode', 'episode', 'saison']
+    sport_keywords = ['sport', 'football', 'rugby', 'tennis', 'basket', 'handball']
+    doc_keywords = ['documentaire', 'docu', 'reportage']
+    news_keywords = ['journal', 'info', 'actualité', 'news']
+    
+    if any(keyword in title or keyword in description for keyword in film_keywords):
+        return 'Film'
+    elif any(keyword in title or keyword in description for keyword in series_keywords):
+        return 'Série'
+    elif any(keyword in title or keyword in description for keyword in sport_keywords):
+        return 'Sport'
+    elif any(keyword in title or keyword in description for keyword in doc_keywords):
+        return 'Documentaire'
+    elif any(keyword in title or keyword in description for keyword in news_keywords):
+        return 'Journal'
+    
+    return programme_data['category'] or 'Divers'
+
 def parse_xmltv_file(xml_file_path, output_sql_file):
     """
     Parse XMLTV file and generate SQL insertion file
@@ -94,7 +121,7 @@ def parse_xmltv_file(xml_file_path, output_sql_file):
             'rating': rating_elem.find('value').text if rating_elem is not None else '',
             'icon_url': icon_url  # Store program icon
         }
-        
+        programme_data['category'] = enhance_category_detection(programme_data)
         programmes.append(programme_data)
 
     # Generate SQL file
