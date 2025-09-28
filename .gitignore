@@ -4,4 +4,4 @@ frontend/dist
 frontend/node_modules
 production
 backend/sql/import_data.sql
-backend/.env
+backend/config/.env
