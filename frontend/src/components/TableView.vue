@@ -91,7 +91,6 @@ export default {
         // Initialize BetterScroll
         const initScroll = () => {
             if (!isMobile.value || !scrollWrapper.value) return;
-
             nextTick(() => {
                 if (bs.value) {
                     bs.value.destroy();
@@ -99,7 +98,7 @@ export default {
 
                 bs.value = new BScroll(scrollWrapper.value, {
                     scrollY: true,
-                    scrollX: false,
+                    scrollX: true,
                     click: true,
                     tap: true,
                     bounce: {
@@ -107,6 +106,7 @@ export default {
                         bottom: true
                     },
                     probeType: 3,
+                    mouseWheel: true,
                     // Important: Allow event propagation for certain elements
                     preventDefault: false, // Changed to false to allow native behavior
                     stopPropagation: false, // Allow event bubbling
@@ -136,6 +136,7 @@ export default {
                     console.log('Scroll ended at:', position.y);
                     if (position.y > 80) {
                         // User pulled down enough - could trigger refresh here
+                        location.reload();
                     }
                 });
             });
@@ -237,7 +238,7 @@ export default {
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    overflow: scroll;
     /* Allow touch events to propagate */
     touch-action: pan-y;
 }

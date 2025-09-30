@@ -31,12 +31,12 @@ body {
   height: 100%;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+
 }
 
 #app {
   height: 100vh;
-  overflow: hidden;
+
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background: linear-gradient(135deg, #ced7fd 80%, lightgray 100%);
   min-height: 100vh;
@@ -53,8 +53,12 @@ header h1 {
 
 /* Improved mobile responsiveness */
 @media (max-width: 768px) {
+  body {
+      overflow: hidden;
+  }
   #app {
     padding: 0 10px 10px 10px;
+      overflow: hidden;
   }
 
   header h1 {
