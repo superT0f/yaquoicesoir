@@ -1,6 +1,17 @@
 # yaquoicesoir
 
 French tv website to answer this question : yaquoicesoir ?
+## screenshots
+
+### Mobile
+![mobile](screenshots/Screenshot-2025-09-30-mobile.png)
+
+### Desktop
+
+![desktop](screenshots/Screenshot-2025-09-30-desktop.png)
+
+### Filter option
+![filter](screenshots/Screenshot-2025-09-30-filter.png)
 
 ## Getting started
 
