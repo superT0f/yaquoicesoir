@@ -9,30 +9,69 @@ Make help for details
 ## main files
 
 ```
-yaquoicesoir/
-├── backend/
-│   ├── api/
-│   │   └── programmes.php
-│   ├── config/
-│   │   └── db.php
-│   └── sql/
-│       ├── schema.sql
-│       └── import_data.sql
-├── frontend/
-│   ├── public/
-│   │   └── index.html
-│   ├── src/
-│   │   ├── components/
-│   │   │   └── ProgrammeList.vue
-│   │   ├── App.vue
-│   │   └── main.js
-│   ├── package.json
-│   └── vue.config.js
-├── scripts/
-│   └── xml_to_sql.py
-├── data/
-│   └── xmltv_fr.xml
-└── Makefile
+.
+├── backend
+│   ├── api
+│   │   └── programmes.php
+│   ├── config
+│   │   └── db.php
+│   └── sql
+│       ├── create_user.template.sql
+│       ├── import_data.sql
+│       ├── schema.sql
+│       └── view.sql
+├── data
+│   └── xmltv_fr.xml
+├── digest.txt
+├── frontend
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── public
+│   │   └── assets
+│   │       ├── channels
+│   │       │   ├── arte.png
+│   │       │   ├── canalplus.png
+│   │       │   ├── france2.png
+│   │       │   ├── france3.png
+│   │       │   ├── france4.png
+│   │       │   ├── m6.png
+│   │       │   ├── placeholder.png
+│   │       │   ├── tf1.png
+│   │       │   └── tmc.png
+│   │       └── placeholders
+│   │           └── default.jpg
+│   ├── src
+│   │   ├── App.vue
+│   │   ├── components
+│   │   │   ├── ChannelFilter.vue
+│   │   │   ├── DesktopHeader.vue
+│   │   │   ├── DesktopProgramView.vue
+│   │   │   ├── Footer.vue
+│   │   │   ├── LoadingState.vue
+│   │   │   ├── MobileFiltersOverlay.vue
+│   │   │   ├── MobileHeader.vue
+│   │   │   ├── MobileProgramView.vue
+│   │   │   ├── NoProgram.vue
+│   │   │   ├── ProgramCard.vue
+│   │   │   └── TableView.vue
+│   │   ├── composables
+│   │   │   ├── useProgrammes.js
+│   │   │   └── useSwipe.js
+│   │   ├── main.js
+│   │   └── utils
+│   │       ├── channelUtils.js
+│   │       ├── dateUtils.js
+│   │       ├── deviceUtils.js
+│   │       ├── imageUtils.js
+│   │       └── primeTimeUtils.js
+│   └── vite.config.js
+├── LICENSE
+├── Makefile
+├── production # mount point to production folder @see Makefile:mount
+├── README.md
+└── scripts
+    └── xml_to_sql.py
 ```
 
 
@@ -41,3 +80,4 @@ GPL V3, @see [LICENSE](./LICENSE)
 
 ## Project status
 POC
+

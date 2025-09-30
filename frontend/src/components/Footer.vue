@@ -36,7 +36,6 @@ export default {
   padding: 20px;
   margin-top: auto;
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
-  border-top: 1px solid rgba(255, 255, 255, 0.5);
 }
 
 .footer-content {
@@ -125,7 +124,7 @@ export default {
   }
   
   .app-footer {
-    padding: 15px;
+    padding: 0 0 15px 15px;
   }
   
   .footer-text {
