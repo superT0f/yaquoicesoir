@@ -19,6 +19,10 @@ $prime_time_slots = [
     3 => ['start' => date('Y-m-d', strtotime($date . ' +1 day')) . ' 00:00:00', 'end' => date('Y-m-d', strtotime($date . ' +1 day')) . ' 02:00:00']
 ];
 
+// Base URL for placeholder images
+$base_url = 'https://yaquoicesoir.prigent.site';
+$placeholder_path = '/assets/placeholders/';
+
 $all_prime_time_programmes = [];
 
 foreach ($prime_time_slots as $slot => $time_range) {
@@ -37,7 +41,7 @@ foreach ($prime_time_slots as $slot => $time_range) {
     JOIN channels c ON p.channel_id = c.channel_id 
     WHERE p.start_time >= :start_time 
       AND p.start_time < :end_time 
-      AND TIMESTAMPDIFF(MINUTE, p.start_time, p.stop_time) >= 40  -- EXCLUDE SHORT PROGRAMS
+      AND TIMESTAMPDIFF(MINUTE, p.start_time, p.stop_time) >= 40
     ORDER BY c.display_name, p.start_time
 ";
 
@@ -112,6 +116,21 @@ foreach ($prime_time_slots as $slot => $time_range) {
                 $category_type = 'news';
             }
 
+            // Check if program icon exists, otherwise use category-based placeholder
+            $program_icon_url = $bestProgramme['icon_url'];
+            if (empty($program_icon_url)) {
+                // Use category-based placeholder
+                $program_icon_url = $base_url . $placeholder_path . $category_type . '.jpg';
+            } else {
+                // Verify if the image exists (optional - can be performance intensive)
+                // For better performance, you might want to skip this verification
+                // and handle 404s on the frontend
+                $headers = @get_headers($program_icon_url);
+                if (!$headers || strpos($headers[0], '200') === false) {
+                    $program_icon_url = $base_url . $placeholder_path . $category_type . '.jpg';
+                }
+            }
+
             $slotProgrammes[] = [
                 'prime_time_slot' => $slot,
                 'channel' => $bestProgramme['display_name'],
@@ -124,9 +143,10 @@ foreach ($prime_time_slots as $slot => $time_range) {
                 'category' => $bestProgramme['category'],
                 'rating' => $bestProgramme['rating'],
                 'duration_minutes' => $bestProgramme['duration_minutes'],
-                'program_icon_url' => $bestProgramme['icon_url'], // Programme-specific icon
+                'program_icon_url' => $program_icon_url, // Now with fallback
                 'category_type' => $category_type,
-                'importance_score' => $bestScore
+                'importance_score' => $bestScore,
+                'has_original_image' => !empty($bestProgramme['icon_url']) // Flag to indicate if original image exists
             ];
         }
     }

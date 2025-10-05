@@ -19,16 +19,20 @@ frontend:
 
 dev:
 	cd frontend && npm run dev
-deploy:prod push
-prod:
-	cd frontend && npm run build
+deploy:flutter-build-web push
+
 push: check-prod-link
-	@echo "$(YELLOW)⬆️ Pushing content : $(NC)"
-	@du -hs ./frontend/dist/* ./backend/api/ ./backend/config/
+	@echo "$(YELLOW)⬆️ Pushing backend content : $(NC)"
+	@du -hs ./backend/api/ ./backend/config/
 	@echo "$(YELLOW) to Gandi ...$(NC)"
-	@time rsync -avz --no-owner --no-group ./frontend/dist/* ./backend/ ./production/ \
-		&& echo "$(GREEN)✓ Pushed to Gandi$(NC)" \
+	@time rsync -avz --no-owner --no-group ./backend/ ./production/ \
+		&& echo "$(GREEN)✓ backend Pushed to Gandi$(NC)" \
 		|| echo "$(RED)❌ Failed to push to Gandi$(NC)"
+	@echo "$(YELLOW)⬆️ Pushing frontend content : $(NC)"
+	@du -hs ./frontend/flutter/build/web/*
+	@time rsync -avz --no-owner --no-group ./frontend/flutter/build/web/ ./production/ \
+	&& echo "$(GREEN)✓ frontend Pushed to Gandi$(NC)" \
+	|| echo "$(RED)❌ Failed to push to Gandi$(NC)"
 check-prod-link:
 	@echo "$(YELLOW)🔍 Checking production link...$(NC)"
 	@grep "<title>YaQuoiCeSoir</title>" ./production/index.html \
@@ -51,12 +55,33 @@ umount:
 	umount ./production && echo "$(GREEN)✓ Gandi unmounted$(NC)" || echo "$(YELLOW)⚠️  Failed to unmount Gandi (maybe already unmounted?)$(NC)"
 	@rmdir ./production 2>/dev/null || true
 ingest:
+# 	-e frontend/flutter/macos -e frontend/flutter/ios
 	@echo "$(YELLOW)📥 Ingesting content...$(NC)"
 	gitingest . -e build -e production -e node_modules -e .git -e .vscode \
-	-e logs -e src/.env -e frontend/node_modules -e frontend/dist \
-	-e backend/sql/import_data.sql -e data/ -e frontend/package-lock.json
+	-e logs -e src/.env -e frontend/vuejs/node_modules -e frontend/vuejs/dist \
+	-e backend/sql/import_data.sql -e data/ -e frontend/vuejs/package-lock.json \
+	-e frontend/flutter/android -e frontend/flutter/linux -e frontend/flutter/build \
+	-e frontend/flutter/windows -e frontend/flutter/web -e frontend/flutter/.dart_tool
 	@echo "$(GREEN)✓ Content ingested$(NC)"
 	@ls -lh digest.txt
+
+flutter-setup:
+	@echo "🔄 Setting up Flutter..."
+	cd frontend/flutter && flutter pub get
+
+flutter-run:
+	@echo "🚀 Running Flutter app with X11 threading fix..."
+	cd frontend/flutter && LD_PRELOAD=./libx11fix.so flutter run
+
+flutter-build-android:
+	@echo "📱 Building Android APK..."
+	cd frontend/flutter && flutter build apk --release
+
+flutter-build-web:
+	@echo "🌐 Building Flutter web..."
+	cd frontend/flutter && flutter build web --release
+
+flutter-build-all: flutter-build-android flutter-build-web
 help:
 	@echo "Commandes disponibles:"
 	@echo "  make setup     - Configure la base de données"
@@ -66,3 +91,7 @@ help:
 	@echo "  make dev       - Lance le serveur de développement"
 	@echo "  make all       - Execute setup, backend et frontend"
 	@echo "  make clean     - Nettoie l'environnement"
+	@echo "  make flutter-setup - Installe les dépendances Flutter"
+	@echo "  make flutter-run   - Lance l'app Flutter"
+	@echo "  make flutter-build-android - Build APK Android"
+	@echo "  make flutter-build-web     - Build version web"

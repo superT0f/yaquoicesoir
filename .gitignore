@@ -5,3 +5,5 @@ frontend/node_modules
 production
 backend/sql/import_data.sql
 backend/config/.env
+.vscode/settings.json
+frontend/flutter/libx11fix.so
