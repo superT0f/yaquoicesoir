@@ -3,7 +3,11 @@
 French tv website to answer this question : yaquoicesoir ?
 ## screenshots
 
-![linux](./screenshots/2025-10-06-flutter-linux.png)
+![android](./screenshots/2025-10-07-android.png)
+
+
+![linux](./screenshots/2025-10-07-program-detail.png)
+
 
 
 ## Getting started

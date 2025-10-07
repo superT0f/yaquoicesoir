@@ -36,13 +36,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     'TMC'
   ];
 
-  void _togglePrimeTimeVisibility(int primeTimeSlot) {
-    setState(() {
-      _primeTimeVisibility[primeTimeSlot] =
-          !_primeTimeVisibility[primeTimeSlot]!;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     // Group programmes by channel and prime time slot
@@ -87,11 +80,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
           //     color: Colors.grey[600],
           //   ),
           // ),
-          const SizedBox(height: 16),
+          // const SizedBox(height: 16),
 
           // Prime Time Filter Header
           _buildPrimeTimeFilterHeader(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 5),
 
           Expanded(
             child: ListView(
@@ -107,159 +100,161 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  Widget _buildPrimeTimeFilterHeader() {
-    return Card(
-      elevation: 2,
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // const Text(
-            //   '📅 Filtrer par créneau horaire',
-            //   style: TextStyle(
-            //     fontWeight: FontWeight.bold,
-            //     fontSize: 16,
-            //   ),
-            // ),
-            // const SizedBox(height: 12),
+// In frontend/lib/screens/timeline_screen.dart
 
-            // Timeline visualization
-            Container(
-              height: 40,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey.shade300),
-                borderRadius: BorderRadius.circular(8),
-              ),
+// Replace the _buildPrimeTimeFilterHeader method with this optimized version
+  Widget _buildPrimeTimeFilterHeader() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 0),
+      padding: const EdgeInsets.all(0),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Column(
+        children: [
+          // Compact timeline visualization with integrated toggle functionality
+          Container(
+            height: 20, // Slightly increased to accommodate one-line format
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                _buildPrimeTimeSegment(1, '20:35-22:00', Colors.red),
+                _buildPrimeTimeSegment(2, '22:00-00:00', Colors.orange),
+                _buildPrimeTimeSegment(3, '00:00-02:00', Colors.blue),
+              ],
+            ),
+          ),
+          // const SizedBox(height: 8),
+          // Status indicator
+          _buildVisibilityStatus(),
+        ],
+      ),
+    );
+  }
+
+// Even more compact version with shorter labels
+  Widget _buildPrimeTimeSegment(int slot, String timeRange, Color color) {
+    final isVisible = _primeTimeVisibility[slot] ?? true;
+
+    // Use shorter time range for better fit
+    final shortTimeRange = timeRange
+        .replaceAll('20:35-22:00', '20h35')
+        .replaceAll('22:00-00:00', '22h00')
+        .replaceAll('00:00-02:00', '00h00');
+
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 0),
+        decoration: BoxDecoration(
+          color: isVisible ? color : Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () => _togglePrimeTimeVisibility(slot),
+            borderRadius: BorderRadius.circular(4),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Timeline segments
-                  _buildTimelineSegment(1, '20:35', '22:00', Colors.red),
-                  _buildTimelineSegment(2, '22:00', '00:00', Colors.orange),
-                  _buildTimelineSegment(3, '00:00', '02:00', Colors.blue),
+                  // Compact icon and text
+                  Icon(
+                    isVisible ? Icons.visibility : Icons.visibility_off,
+                    size: 10,
+                    color: isVisible ? Colors.white : Colors.grey.shade600,
+                  ),
+                  const SizedBox(width: 2),
+                  Text(
+                    shortTimeRange,
+                    style: TextStyle(
+                      color: isVisible ? Colors.white : Colors.grey.shade600,
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-
-            // Toggle buttons
-            // Row(
-            //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            //   children: [
-            //     _buildToggleButton(1, 'Prime 1 (20:35-22:00)'),
-            //     _buildToggleButton(2, 'Prime 2 (22:00-00:00)'),
-            //     _buildToggleButton(3, 'Prime 3 (00:00-02:00)'),
-            //   ],
-            // ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildTimelineSegment(
-      int slot, String startTime, String endTime, Color color) {
-    final isVisible = _primeTimeVisibility[slot] ?? true;
+// Add this helper method to show current visibility status
+  Widget _buildVisibilityStatus() {
+    final visibleCount = _primeTimeVisibility.values.where((v) => v).length;
 
-    return Expanded(
-        child: Container(
-      margin: const EdgeInsets.symmetric(horizontal: 1),
-      decoration: BoxDecoration(
-        color: isVisible ? color : Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: GestureDetector(
-        onTap: () => _togglePrimeTimeVisibility(slot),
-        child: Center(
-          child: Text(
-            '$startTime > $endTime',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isVisible ? Colors.white : Colors.grey.shade600,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              height: 1.2,
-            ),
-          ),
-        ),
-      ),
-    ));
-  }
-
-  Widget _buildToggleButton(int slot, String label) {
-    final isVisible = _primeTimeVisibility[slot] ?? true;
-    final color = _getPrimeTimeColor(slot);
-
-    return Flexible(
-      child: GestureDetector(
-        onTap: () => _togglePrimeTimeVisibility(slot),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: isVisible ? color : Colors.transparent,
-            border: Border.all(color: color),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isVisible ? Icons.visibility : Icons.visibility_off,
-                size: 14,
-                color: isVisible ? Colors.white : color,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (visibleCount == 0) ...[
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _primeTimeVisibility[1] = true;
+                _primeTimeVisibility[2] = true;
+                _primeTimeVisibility[3] = true;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.blue,
+                borderRadius: BorderRadius.circular(4),
               ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  _getShortLabel(slot),
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: isVisible ? Colors.white : color,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              child: const Text(
+                'Tout afficher',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        ],
+      ],
     );
   }
 
-  String _getShortLabel(int slot) {
-    switch (slot) {
-      case 1:
-        return 'Prime 1';
-      case 2:
-        return 'Prime 2';
-      case 3:
-        return 'Prime 3';
-      default:
-        return 'Prime $slot';
-    }
+// Remove the old _buildTimelineSegment and _buildCompactToggleButton methods entirely
+
+// Update the _togglePrimeTimeVisibility method if it exists, or add it:
+  void _togglePrimeTimeVisibility(int primeTimeSlot) {
+    setState(() {
+      _primeTimeVisibility[primeTimeSlot] =
+          !_primeTimeVisibility[primeTimeSlot]!;
+    });
   }
 
+// Update _buildChannelSection to be more compact
   Widget _buildChannelSection(
     BuildContext context,
     String channelName,
     Map<int, List<Programme>> channelProgrammes,
   ) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
+      margin: const EdgeInsets.only(bottom: 12), // Reduced margin
+      elevation: 1, // Lower elevation
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(12), // Reduced padding
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Channel Header
-            _buildChannelHeader(context, channelName, channelProgrammes),
-            const SizedBox(height: 16),
-
-            // Programmes Grid - Only show visible prime time slots
+            // Compact Channel Header
+            _buildCompactChannelHeader(context, channelName, channelProgrammes),
+            const SizedBox(height: 12), // Reduced spacing
+            // Programmes Grid
             _buildProgrammesGrid(channelProgrammes),
           ],
         ),
@@ -267,108 +262,57 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  Widget _buildChannelHeader(
+  Widget _buildCompactChannelHeader(
     BuildContext context,
     String channelName,
     Map<int, List<Programme>> channelProgrammes,
   ) {
-    final totalProgrammes = channelProgrammes.values
-        .fold(0, (sum, programmes) => sum + programmes.length);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withOpacity(0.3),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          // Improved Channel Logo
-          Container(
-            width: 48, // Increased size
-            height: 48,
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.grey.shade300, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(7),
-              child: Container(
-                color: Colors.white, // Background for better visibility
-                child: CachedNetworkImage(
-                  imageUrl: _getChannelLogoUrl(channelName),
-                  fit: BoxFit
-                      .contain, // Changed to contain to prevent truncation
-                  placeholder: (context, url) => Container(
-                    color: Colors.grey.shade100,
-                    child: const Icon(Icons.tv, size: 24, color: Colors.grey),
-                  ),
-                  errorWidget: (context, url, error) => Container(
-                    color: Colors.grey.shade100,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.tv, size: 20, color: Colors.grey),
-                        Text(
-                          channelName.substring(0, 2),
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
+    return Row(
+      children: [
+        // Compact Channel Logo
+        Container(
+          width: 36, // Smaller size
+          height: 36,
+          margin: const EdgeInsets.only(right: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.grey.shade300, width: 1),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: CachedNetworkImage(
+              imageUrl: _getChannelLogoUrl(channelName),
+              fit: BoxFit.contain,
+              placeholder: (context, url) => Container(
+                color: Colors.grey.shade100,
+                child: const Icon(Icons.tv, size: 16, color: Colors.grey),
+              ),
+              errorWidget: (context, url, error) => Container(
+                color: Colors.grey.shade100,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.tv, size: 14, color: Colors.grey),
+                    Text(
+                      channelName.substring(0, 2),
+                      style: const TextStyle(
+                        fontSize: 8,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
-
-          // Channel Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  channelName,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '$totalProgrammes programme${totalProgrammes > 1 ? 's' : ''}',
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Prime time indicators
-          _buildPrimeTimeIndicators(channelProgrammes),
-        ],
-      ),
+        ),
+        _buildCompactPrimeTimeIndicators(channelProgrammes),
+      ],
     );
   }
 
-  Widget _buildPrimeTimeIndicators(
+  Widget _buildCompactPrimeTimeIndicators(
       Map<int, List<Programme>> channelProgrammes) {
     return Row(
       children: [1, 2, 3].map((slot) {
@@ -376,12 +320,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final isVisible = _primeTimeVisibility[slot] ?? true;
 
         return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 2),
+          margin: const EdgeInsets.symmetric(horizontal: 1),
           child: Tooltip(
             message: 'Prime $slot (${_getPrimeTimeLabel(slot)})',
             child: Container(
-              width: 12,
-              height: 12,
+              width: 10, // Smaller size
+              height: 10,
               decoration: BoxDecoration(
                 color: hasProgrammes && isVisible
                     ? _getPrimeTimeColor(slot)
@@ -396,7 +340,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ),
               child: hasProgrammes && !isVisible
                   ? const Icon(Icons.visibility_off,
-                      size: 8, color: Colors.white)
+                      size: 6, color: Colors.white)
                   : null,
             ),
           ),
@@ -536,7 +480,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-// Update the _buildOptimizedProgrammeCard method
   Widget _buildOptimizedProgrammeCard(Programme programme) {
     final visibleSlotCount = _primeTimeVisibility.values.where((v) => v).length;
     final isWideLayout = visibleSlotCount <= 2;
@@ -544,20 +487,25 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return GestureDetector(
       onTap: () => widget.onProgramTap(programme),
       child: Card(
-        elevation: 2,
+        elevation: 1, // Lower elevation
+        margin: const EdgeInsets.all(2), // Reduced margin
         child: Stack(
           children: [
             // Programme Image - Full card background
             Positioned.fill(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: CachedNetworkImage(
-                  imageUrl: programme.programIconUrl,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) =>
-                      _buildPlaceholderContent(programme, isWideLayout),
-                  errorWidget: (context, url, error) =>
-                      _buildPlaceholderContent(programme, isWideLayout),
+                borderRadius: BorderRadius.circular(6), // Smaller radius
+                child: Hero(
+                  tag:
+                      'program-image-${programme.channelId}-${programme.startTime}',
+                  child: CachedNetworkImage(
+                    imageUrl: programme.programIconUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) =>
+                        _buildPlaceholderContent(programme, isWideLayout),
+                    errorWidget: (context, url, error) =>
+                        _buildPlaceholderContent(programme, isWideLayout),
+                  ),
                 ),
               ),
             ),
@@ -570,16 +518,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withOpacity(0.6),
+                      Colors.black.withOpacity(0.7),
                       Colors.transparent,
                       Colors.transparent,
                       Colors.black.withOpacity(0.8),
                     ],
                   ),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(6),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(8.0),
+                  padding: const EdgeInsets.all(6), // Reduced padding
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -590,33 +538,33 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                                horizontal: 4, vertical: 1), // Reduced padding
                             decoration: BoxDecoration(
                               color: Colors.black.withOpacity(0.7),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(3),
                             ),
                             child: Text(
                               _formatTime(programme.startTime),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10,
+                                fontSize: 8, // Smaller font
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
+                                horizontal: 4, vertical: 1),
                             decoration: BoxDecoration(
                               color: _getPrimeTimeColor(programme.primeTimeSlot)
                                   .withOpacity(0.9),
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(3),
                             ),
                             child: Text(
                               'P${programme.primeTimeSlot}',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10,
+                                fontSize: 8,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -633,7 +581,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             programme.title,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 12,
+                              fontSize: 10, // Smaller font
                               fontWeight: FontWeight.w600,
                               shadows: [
                                 Shadow(
@@ -646,7 +594,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
 
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2), // Reduced spacing
 
                           // Metadata row
                           Row(
@@ -656,7 +604,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 '${programme.durationMinutes}min',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10,
+                                  fontSize: 8, // Smaller font
                                   fontWeight: FontWeight.w500,
                                   shadows: [
                                     Shadow(
@@ -667,39 +615,21 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 ),
                               ),
 
-                              const SizedBox(width: 8),
-
-                              // Category
-                              Expanded(
-                                child: Text(
-                                  programme.category,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    shadows: [
-                                      Shadow(
-                                        blurRadius: 2,
-                                        color: Colors.black87,
-                                      ),
-                                    ],
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+                              const SizedBox(width: 4), // Reduced spacing
 
                               // Rating
                               Row(
                                 children: [
                                   const Icon(Icons.star,
-                                      size: 12, color: Colors.amber),
-                                  const SizedBox(width: 2),
+                                      size: 8,
+                                      color: Colors.amber), // Smaller icon
+                                  const SizedBox(width: 1),
                                   Text(
                                     programme.importanceScore
                                         .toStringAsFixed(1),
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 10,
+                                      fontSize: 8,
                                       fontWeight: FontWeight.bold,
                                       shadows: [
                                         Shadow(

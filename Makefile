@@ -124,7 +124,7 @@ flutter-run:
 
 flutter-build-android:
 	@echo "$(BLUE)📱 Construction de l'APK Android...$(NC)"
-	@cd ${FLUTTER_DIR} && flutter build apk --release
+	@cd ${FLUTTER_DIR} && flutter clean && flutter pub get && flutter build apk --release
 	@echo "$(GREEN)✓ APK Android construit: ${FLUTTER_DIR}/build/app/outputs/flutter-apk/app-release.apk$(NC)"
 
 flutter-build-web:

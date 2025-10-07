@@ -5,10 +5,7 @@ String formatTime(DateTime dateTime) {
 }
 
 String formatDisplayDate(DateTime date) {
-  // Temporary fix: use default locale instead of French
-  //return DateFormat('EEEE d MMMM yyyy').format(date);
-  // Or use a simpler format:
-  return DateFormat.yMMMMd().format(date);
+  return DateFormat('EEEE d MMMM yyyy', 'fr_FR').format(date);
 }
 
 String truncateDescription(String description, [int maxLength = 120]) {

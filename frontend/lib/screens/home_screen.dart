@@ -120,13 +120,14 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _showProgramDetails(Programme programme) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
+void _showProgramDetails(Programme programme) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
       builder: (context) => ProgramDetailScreen(programme: programme),
-    );
-  }
+    ),
+  );
+}
 
   List<Programme> get _filteredProgrammes {
     if (_selectedChannels.isEmpty) return _programmes;
@@ -135,137 +136,137 @@ class _HomeScreenState extends State<HomeScreen> {
       return _selectedChannels.contains(programme.channelName);
     }).toList();
   }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('📺 YaQuoiCeSoir'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        actions: [
-          ChannelFilter(
-            selectedChannels: _selectedChannels,
-            onFilterChanged: _onFilterChanged,
-            availableChannels: _availableChannels,
-          ),
-          DateSelector(
-            selectedDate: _selectedDate,
-            onDateChanged: _onDateChanged,
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60.0),
-          child: Container(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              children: [
-                Text(
-                  'Mode d\'affichage',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment<int>(
-                      value: 0,
-                      label: Text('Liste'),
-                      icon: Icon(Icons.list),
-                    ),
-                    ButtonSegment<int>(
-                      value: 1,
-                      label: Text('Timeline'),
-                      icon: Icon(Icons.view_timeline),
-                    ),
-                  ],
-                  selected: {_currentViewIndex},
-                  onSelectionChanged: (Set<int> newSelection) {
-                    setState(() {
-                      _currentViewIndex = newSelection.first;
-                    });
-                  },
-                ),
-              ],
+@override
+Widget build(BuildContext context) {
+  return Scaffold(
+    appBar: AppBar(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('📺 YaQuoiCeSoir'),
+          const SizedBox(height: 2),
+          Text(
+            _buildCompactDateDisplay(),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.normal,
             ),
           ),
-        ),
+        ],
       ),
-      body: _buildBody(),
-      bottomNavigationBar: const Footer(),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_isLoading && _programmes.isEmpty) {
-      return const LoadingWidget();
-    }
-
-    if (_hasError && _programmes.isEmpty) {
-      return _buildErrorWidget();
-    }
-
-    return Column(
-      children: [
-        // Header with information
-        _buildHeader(),
-
-        // Content
-        Expanded(
-          child: _buildContent(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+      // Move view mode selector to actions for better space usage
+      actions: [
+        // Compact view mode selector
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
             children: [
-              Text(
-                'Programmes du ${date_utils.formatDisplayDate(_selectedDate)}',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
+              // View mode toggle as compact icons
+              _buildCompactViewModeSelector(),
+              const SizedBox(width: 8),
+              ChannelFilter(
+                selectedChannels: _selectedChannels,
+                onFilterChanged: _onFilterChanged,
+                availableChannels: _availableChannels,
               ),
-              Badge(
-                label: Text('${_filteredProgrammes.length}'),
-                backgroundColor: Theme.of(context).colorScheme.primary,
+              DateSelector(
+                selectedDate: _selectedDate,
+                onDateChanged: _onDateChanged,
               ),
             ],
           ),
-          if (_selectedChannels.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: _selectedChannels.map((channel) {
-                return Chip(
-                  label: Text(channel),
-                  onDeleted: () {
-                    setState(() {
-                      _selectedChannels.remove(channel);
-                    });
-                  },
-                );
-              }).toList(),
+        ),
+      ],
+    ),
+    body: _buildBody(),
+    bottomNavigationBar: const Footer(),
+  );
+}
+
+String _buildCompactDateDisplay() {
+  final today = DateTime.now();
+  final tomorrow = today.add(const Duration(days: 1));
+  final yesterday = today.subtract(const Duration(days: 1));
+  
+  if (_selectedDate.year == today.year && 
+      _selectedDate.month == today.month && 
+      _selectedDate.day == today.day) {
+    return "Aujourd'hui • ${date_utils.formatDisplayDate(_selectedDate)}";
+  } else if (_selectedDate.year == tomorrow.year && 
+             _selectedDate.month == tomorrow.month && 
+             _selectedDate.day == tomorrow.day) {
+    return 'Demain • ${date_utils.formatDisplayDate(_selectedDate)}';
+  } else if (_selectedDate.year == yesterday.year && 
+             _selectedDate.month == yesterday.month && 
+             _selectedDate.day == yesterday.day) {
+    return 'Hier • ${date_utils.formatDisplayDate(_selectedDate)}';
+  } else {
+    return date_utils.formatDisplayDate(_selectedDate);
+  }
+}
+// Add this method for compact view mode selector
+  Widget _buildCompactViewModeSelector() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // List view button
+          IconButton(
+            icon: Icon(
+              Icons.list,
+              color: _currentViewIndex == 0
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-          ],
+            onPressed: () {
+              setState(() {
+                _currentViewIndex = 0;
+              });
+            },
+            tooltip: 'Vue liste',
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          ),
+          // Timeline view button
+          IconButton(
+            icon: Icon(
+              Icons.view_timeline,
+              color: _currentViewIndex == 1
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            onPressed: () {
+              setState(() {
+                _currentViewIndex = 1;
+              });
+            },
+            tooltip: 'Vue timeline',
+            padding: const EdgeInsets.all(4),
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          ),
         ],
       ),
     );
   }
+
+
+Widget _buildBody() {
+  if (_isLoading && _programmes.isEmpty) {
+    return const LoadingWidget();
+  }
+
+  if (_hasError && _programmes.isEmpty) {
+    return _buildErrorWidget();
+  }
+
+  return _buildContent();
+}
 
   Widget _buildContent() {
     if (_isLoading) {

@@ -9,8 +9,8 @@ class ProgramCard extends StatelessWidget {
 
   const ProgramCard({super.key, required this.programme, this.onTap});
   String _getChannelLogoUrl(String channelId) {
-    return AppConfig.channelLogos[channelId] ?? 
-           '${AppConfig.assetsBaseUrl}/placeholder.png';
+    return AppConfig.channelLogos[channelId] ??
+        '${AppConfig.assetsBaseUrl}/placeholder.png';
   }
 
   Color _getCategoryColor(BuildContext context, String category) {
@@ -103,18 +103,39 @@ class ProgramCard extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(6),
-                      child: CachedNetworkImage(
-                        imageUrl: _getChannelLogoUrl(programme.channelId),
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) => Container(
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.tv,
-                              size: 20, color: Colors.grey),
-                        ),
-                        errorWidget: (context, url, error) => Container(
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.tv,
-                              size: 20, color: Colors.grey),
+                      child: Hero(
+                        tag:
+                            'program-image-${programme.channelId}-${programme.startTime}',
+                        child: CachedNetworkImage(
+                          imageUrl: programme.programIconUrl,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) => Container(
+                            color: Colors.grey.shade300,
+                            child: const Center(
+                                child: CircularProgressIndicator()),
+                          ),
+                          errorWidget: (context, url, error) => Container(
+                            color: Colors.grey.shade200,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _getCategoryIcon(programme.categoryType),
+                                  size: 48,
+                                  color: Colors.grey.shade400,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  programme.category,
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),

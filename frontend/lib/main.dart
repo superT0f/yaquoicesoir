@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart'; // Add this import
 import 'package:yaquoicesoir/screens/home_screen.dart';
 
-void main() {
+void main() async {
+  await initializeDateFormatting('fr_FR', null);
   runApp(const YaQuoiCeSoirApp());
 }
 
