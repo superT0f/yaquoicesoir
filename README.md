@@ -3,15 +3,8 @@
 French tv website to answer this question : yaquoicesoir ?
 ## screenshots
 
-### Mobile
-![mobile](screenshots/Screenshot-2025-09-30-mobile.png)
+![linux](./screenshots/2025-10-06-flutter-linux.png)
 
-### Desktop
-
-![desktop](screenshots/Screenshot-2025-09-30-desktop.png)
-
-### Filter option
-![filter](screenshots/Screenshot-2025-09-30-filter.png)
 
 ## Getting started
 
@@ -34,57 +27,16 @@ Make help for details
 ├── data
 │   └── xmltv_fr.xml
 ├── digest.txt
-├── frontend
-│   ├── index.html
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── public
-│   │   └── assets
-│   │       ├── channels
-│   │       │   ├── arte.png
-│   │       │   ├── canalplus.png
-│   │       │   ├── france2.png
-│   │       │   ├── france3.png
-│   │       │   ├── france4.png
-│   │       │   ├── m6.png
-│   │       │   ├── placeholder.png
-│   │       │   ├── tf1.png
-│   │       │   └── tmc.png
-│   │       └── placeholders
-│   │           └── default.jpg
-│   ├── src
-│   │   ├── App.vue
-│   │   ├── components
-│   │   │   ├── ChannelFilter.vue
-│   │   │   ├── DesktopHeader.vue
-│   │   │   ├── DesktopProgramView.vue
-│   │   │   ├── Footer.vue
-│   │   │   ├── LoadingState.vue
-│   │   │   ├── MobileFiltersOverlay.vue
-│   │   │   ├── MobileHeader.vue
-│   │   │   ├── MobileProgramView.vue
-│   │   │   ├── NoProgram.vue
-│   │   │   ├── ProgramCard.vue
-│   │   │   └── TableView.vue
-│   │   ├── composables
-│   │   │   ├── useProgrammes.js
-│   │   │   └── useSwipe.js
-│   │   ├── main.js
-│   │   └── utils
-│   │       ├── channelUtils.js
-│   │       ├── dateUtils.js
-│   │       ├── deviceUtils.js
-│   │       ├── imageUtils.js
-│   │       └── primeTimeUtils.js
-│   └── vite.config.js
+├── frontend    # flutter       @see ./frontend/README
+├── production  # mount point   @see Makefile:mount
 ├── LICENSE
 ├── Makefile
-├── production # mount point to production folder @see Makefile:mount
-├── README.md
+├── README.md   # its me !
 └── scripts
     └── xml_to_sql.py
 ```
 
+more doc on frontend par [here](./frontend/README.md)
 
 ## License
 GPL V3, @see [LICENSE](./LICENSE)

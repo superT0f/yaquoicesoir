@@ -1,0 +1,368 @@
+import 'package:flutter/material.dart';
+import 'package:pull_to_refresh/pull_to_refresh.dart';
+import 'package:yaquoicesoir/models/programme.dart';
+import 'package:yaquoicesoir/services/api_service.dart';
+import 'package:yaquoicesoir/utils/date_utils.dart' as date_utils;
+import 'package:yaquoicesoir/widgets/footer.dart';
+import 'package:yaquoicesoir/widgets/loading_widget.dart';
+import 'package:yaquoicesoir/widgets/channel_filter.dart';
+import 'package:yaquoicesoir/widgets/date_selector.dart';
+import 'package:yaquoicesoir/screens/program_list_screen.dart';
+import 'package:yaquoicesoir/screens/timeline_screen.dart';
+import 'package:yaquoicesoir/screens/program_detail_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final RefreshController _refreshController = RefreshController();
+  final ApiService _apiService = ApiService();
+  late DateTime _selectedDate;
+  List<Programme> _programmes = [];
+  bool _isLoading = false;
+  bool _hasError = false;
+  Set<String> _selectedChannels = {};
+  int _currentViewIndex = 0; // 0 = List, 1 = Timeline
+
+  // Liste des chaînes disponibles
+  final List<String> _availableChannels = [
+    'TF1', 'France 2', 'France 3', 'Canal+', 'Arte', 'M6', 'TMC'
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDate = DateTime.now();
+    _loadProgrammes();
+  }
+
+  Future<void> _loadProgrammes() async {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
+
+    try {
+      final programmes = await _apiService.getProgrammes(_selectedDate);
+      setState(() {
+        _programmes = programmes;
+      });
+    } catch (e) {
+      setState(() {
+        _hasError = true;
+      });
+      _showErrorSnackbar('Erreur de chargement : $e');
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _showErrorSnackbar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 3),
+        action: SnackBarAction(
+          label: 'Réessayer',
+          onPressed: _loadProgrammes,
+        ),
+      ),
+    );
+  }
+
+  void _onRefresh() async {
+    await _loadProgrammes();
+    _refreshController.refreshCompleted();
+  }
+
+  void _onDateChanged(DateTime newDate) {
+    setState(() {
+      _selectedDate = newDate;
+    });
+    _loadProgrammes();
+  }
+
+  void _onFilterChanged(Set<String> selectedChannels) {
+    setState(() {
+      _selectedChannels = selectedChannels;
+    });
+  }
+
+  void _showProgramDetails(Programme programme) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => ProgramDetailScreen(programme: programme),
+    );
+  }
+
+  List<Programme> get _filteredProgrammes {
+    if (_selectedChannels.isEmpty) return _programmes;
+    
+    return _programmes.where((programme) {
+      return _selectedChannels.contains(programme.channelName);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('📺 YaQuoiCeSoir'),
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        actions: [
+          ChannelFilter(
+            selectedChannels: _selectedChannels,
+            onFilterChanged: _onFilterChanged,
+            availableChannels: _availableChannels,
+          ),
+          DateSelector(
+            selectedDate: _selectedDate,
+            onDateChanged: _onDateChanged,
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(48.0),
+          child: Column(
+            children: [
+              // View selector
+              Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment<int>(
+                          value: 0,
+                          label: Text('Liste'),
+                          icon: Icon(Icons.list),
+                        ),
+                        ButtonSegment<int>(
+                          value: 1,
+                          label: Text('Timeline'),
+                          icon: Icon(Icons.view_timeline),
+                        ),
+                      ],
+                      selected: {_currentViewIndex},
+                      onSelectionChanged: (Set<int> newSelection) {
+                        setState(() {
+                          _currentViewIndex = newSelection.first;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: _buildBody(),
+      bottomNavigationBar: const Footer(),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading && _programmes.isEmpty) {
+      return const LoadingWidget();
+    }
+
+    if (_hasError && _programmes.isEmpty) {
+      return _buildErrorWidget();
+    }
+
+    return Column(
+      children: [
+        // Header with information
+        _buildHeader(),
+        
+        // Content
+        Expanded(
+          child: _buildContent(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primaryContainer,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Programmes du ${date_utils.formatDisplayDate(_selectedDate)}',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Badge(
+                label: Text('${_filteredProgrammes.length}'),
+                backgroundColor: Theme.of(context).colorScheme.primary,
+              ),
+            ],
+          ),
+          if (_selectedChannels.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: _selectedChannels.map((channel) {
+                return Chip(
+                  label: Text(channel),
+                  onDeleted: () {
+                    setState(() {
+                      _selectedChannels.remove(channel);
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    if (_isLoading) {
+      return const LoadingWidget();
+    }
+
+    if (_hasError) {
+      return _buildErrorWidget();
+    }
+
+    if (_filteredProgrammes.isEmpty) {
+      return _buildEmptyWidget();
+    }
+
+    return _currentViewIndex == 0
+        ? ProgramListScreen(
+            refreshController: _refreshController,
+            programmes: _filteredProgrammes,
+            onRefresh: _onRefresh,
+            onProgramTap: _showProgramDetails,
+          )
+        : TimelineScreen(
+            programmes: _filteredProgrammes,
+            onProgramTap: _showProgramDetails,
+          );
+  }
+
+  Widget _buildErrorWidget() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Erreur de chargement',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Impossible de charger les programmes. Vérifiez votre connexion internet.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: _loadProgrammes,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Réessayer'),
+                ),
+                const SizedBox(width: 12),
+                OutlinedButton.icon(
+                  onPressed: () => _showDateSelector(context),
+                  icon: const Icon(Icons.calendar_today),
+                  label: const Text('Changer de date'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyWidget() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.search_off,
+            size: 64,
+            color: Colors.grey[400],
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Aucun programme trouvé',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _selectedChannels.isEmpty
+                ? 'Aucun programme disponible pour cette date'
+                : 'Aucun programme pour les chaînes sélectionnées',
+            style: TextStyle(color: Colors.grey[600]),
+            textAlign: TextAlign.center,
+          ),
+          if (_selectedChannels.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _selectedChannels.clear();
+                });
+              },
+              child: const Text('Afficher toutes les chaînes'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showDateSelector(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2025, 12, 31),
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+    );
+
+    if (picked != null && picked != _selectedDate) {
+      _onDateChanged(picked);
+    }
+  }
+}

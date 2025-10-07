@@ -20,11 +20,11 @@ class Footer extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text("Made with "),
-            const Icon(Icons.favorite, color: Colors.red, size: 18),
+            const Text("© 2025 YaQuoiCeSoir. Made with "),
+            const Icon(Icons.favorite, color: Colors.red, size: 24),
             const Text(" by "),
             Text(
-              "YaQuoiCeSoir",
+              "SuperT0f",
               style: TextStyle(
                 decoration: TextDecoration.underline,
                 color: Theme.of(context).colorScheme.primary,

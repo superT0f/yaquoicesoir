@@ -28,11 +28,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/
-    - assets/placeholders/
-    - assets/placeholders/film.svg
-    - assets/placeholders/series.svg
-    - assets/placeholders/sport.svg
-    - assets/placeholders/doc.svg
-    - assets/placeholders/news.svg
-    - assets/placeholders/default.jpg
+    - images/
+    - images/placeholders/
