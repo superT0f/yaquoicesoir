@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yaquoicesoir/config/config.dart';
 import 'package:yaquoicesoir/models/programme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -206,15 +207,7 @@ class TimelineProgramItem extends StatelessWidget {
   }
 
   String _getChannelLogoUrl(String channelId) {
-    final channelLogos = {
-      'TF1.fr': 'https://yaquoicesoir.prigent.site/assets/channels/tf1.png',
-      'France2.fr': 'https://yaquoicesoir.prigent.site/assets/channels/france2.png',
-      'France3.fr': 'https://yaquoicesoir.prigent.site/assets/channels/france3.png',
-      'CanalPlus.fr': 'https://yaquoicesoir.prigent.site/assets/channels/canalplus.png',
-      'Arte.fr': 'https://yaquoicesoir.prigent.site/assets/channels/arte.png',
-      'M6.fr': 'https://yaquoicesoir.prigent.site/assets/channels/m6.png',
-      'TMC.fr': 'https://yaquoicesoir.prigent.site/assets/channels/tmc.png',
-    };
-    return channelLogos[channelId] ?? 'https://yaquoicesoir.prigent.site/assets/channels/placeholder.png';
+    return AppConfig.channelLogos[channelId] ?? 
+           '${AppConfig.assetsBaseUrl}/placeholder.png';
   }
 }

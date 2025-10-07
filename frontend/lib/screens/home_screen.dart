@@ -26,11 +26,17 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = false;
   bool _hasError = false;
   Set<String> _selectedChannels = {};
-  int _currentViewIndex = 0; // 0 = List, 1 = Timeline
+  int _currentViewIndex = 1; // 0 = List, 1 = Timeline
 
   // Liste des chaînes disponibles
-  final List<String> _availableChannels = [
-    'TF1', 'France 2', 'France 3', 'Canal+', 'Arte', 'M6', 'TMC'
+  List<String> _availableChannels = [
+    'TF1',
+    'France 2',
+    'France 3',
+    'Canal+',
+    'Arte',
+    'M6',
+    'TMC'
   ];
 
   @override
@@ -41,6 +47,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadProgrammes() async {
+    if (!mounted) return;
+
     setState(() {
       _isLoading = true;
       _hasError = false;
@@ -48,19 +56,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final programmes = await _apiService.getProgrammes(_selectedDate);
+      if (!mounted) return;
+
       setState(() {
         _programmes = programmes;
+        // Update available channels from fetched programmes
+        _updateAvailableChannels(programmes);
       });
     } catch (e) {
+      if (!mounted) return;
+
       setState(() {
         _hasError = true;
       });
       _showErrorSnackbar('Erreur de chargement : $e');
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
+  }
+
+  void _updateAvailableChannels(List<Programme> programmes) {
+    final channelNames = programmes.map((p) => p.channelName).toSet().toList()
+      ..sort();
+
+    setState(() {
+      _availableChannels = channelNames;
+    });
   }
 
   void _showErrorSnackbar(String message) {
@@ -105,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Programme> get _filteredProgrammes {
     if (_selectedChannels.isEmpty) return _programmes;
-    
+
     return _programmes.where((programme) {
       return _selectedChannels.contains(programme.channelName);
     }).toList();
@@ -129,37 +154,42 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48.0),
-          child: Column(
-            children: [
-              // View selector
-              Row(
-                children: [
-                  Expanded(
-                    child: SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment<int>(
-                          value: 0,
-                          label: Text('Liste'),
-                          icon: Icon(Icons.list),
-                        ),
-                        ButtonSegment<int>(
-                          value: 1,
-                          label: Text('Timeline'),
-                          icon: Icon(Icons.view_timeline),
-                        ),
-                      ],
-                      selected: {_currentViewIndex},
-                      onSelectionChanged: (Set<int> newSelection) {
-                        setState(() {
-                          _currentViewIndex = newSelection.first;
-                        });
-                      },
-                    ),
+          preferredSize: const Size.fromHeight(60.0),
+          child: Container(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              children: [
+                Text(
+                  'Mode d\'affichage',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
-                ],
-              ),
-            ],
+                ),
+                const SizedBox(height: 4),
+                SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment<int>(
+                      value: 0,
+                      label: Text('Liste'),
+                      icon: Icon(Icons.list),
+                    ),
+                    ButtonSegment<int>(
+                      value: 1,
+                      label: Text('Timeline'),
+                      icon: Icon(Icons.view_timeline),
+                    ),
+                  ],
+                  selected: {_currentViewIndex},
+                  onSelectionChanged: (Set<int> newSelection) {
+                    setState(() {
+                      _currentViewIndex = newSelection.first;
+                    });
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -181,7 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         // Header with information
         _buildHeader(),
-        
+
         // Content
         Expanded(
           child: _buildContent(),

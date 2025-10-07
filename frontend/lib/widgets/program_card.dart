@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yaquoicesoir/config/config.dart';
 import 'package:yaquoicesoir/models/programme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -7,19 +8,9 @@ class ProgramCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   const ProgramCard({super.key, required this.programme, this.onTap});
-
   String _getChannelLogoUrl(String channelId) {
-    const logoRootURL = 'https://yaquoicesoir.prigent.site/assets/images';
-    final channelLogos = {
-      'TF1.fr': '$logoRootURL/tf1.png',
-      'France2.fr': '$logoRootURL/france2.png',
-      'France3.fr': '$logoRootURL/france3.png',
-      'CanalPlus.fr': '$logoRootURL/canalplus.png',
-      'Arte.fr': '$logoRootURL/arte.png',
-      'M6.fr': '$logoRootURL/m6.png',
-      'TMC.fr': '$logoRootURL/tmc.png',
-    };
-    return channelLogos[channelId] ?? '$logoRootURL/placeholder.png';
+    return AppConfig.channelLogos[channelId] ?? 
+           '${AppConfig.assetsBaseUrl}/placeholder.png';
   }
 
   Color _getCategoryColor(BuildContext context, String category) {
