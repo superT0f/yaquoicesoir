@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:yaquoicesoir/models/programme.dart';
+import 'package:yaquoicesoir/config/channels.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProgramDetailScreen extends StatelessWidget {
   final Programme programme;
 
   const ProgramDetailScreen({super.key, required this.programme});
+
+  Future<void> _launchLiveUrl(String url) async {
+    if (await canLaunchUrl(Uri.parse(url))) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } else {
+      throw 'Impossible d\'ouvrir le direct: $url';
+    }
+  }
 
   String _formatTime(DateTime time) {
     return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
@@ -14,18 +24,28 @@ class ProgramDetailScreen extends StatelessWidget {
   Color _getCategoryColor(BuildContext context, String category) {
     final colors = Theme.of(context).colorScheme;
     if (category.toLowerCase().contains('film')) return colors.errorContainer;
-    if (category.toLowerCase().contains('série')) return colors.primaryContainer;
-    if (category.toLowerCase().contains('sport')) return colors.tertiaryContainer;
-    if (category.toLowerCase().contains('documentaire')) return colors.secondaryContainer;
-    return colors.surfaceVariant;
+    if (category.toLowerCase().contains('série')) {
+      return colors.primaryContainer;
+    }
+    if (category.toLowerCase().contains('sport')) {
+      return colors.tertiaryContainer;
+    }
+    if (category.toLowerCase().contains('documentaire')) {
+      return colors.secondaryContainer;
+    }
+    return colors.surfaceContainerHighest;
   }
 
   Color _getPrimeTimeColor(int slot) {
     switch (slot) {
-      case 1: return Colors.red.shade100;
-      case 2: return Colors.orange.shade100;
-      case 3: return Colors.blue.shade100;
-      default: return Colors.grey.shade100;
+      case 1:
+        return Colors.red.shade100;
+      case 2:
+        return Colors.orange.shade100;
+      case 3:
+        return Colors.blue.shade100;
+      default:
+        return Colors.grey.shade100;
     }
   }
 
@@ -147,6 +167,9 @@ class ProgramDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final channelConfig = Channels.getById(programme.channelId);
+    final hasLiveUrl = channelConfig?.liveUrl?.isNotEmpty ?? false;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -169,12 +192,13 @@ class ProgramDetailScreen extends StatelessWidget {
           children: [
             // Program Image
             _buildProgramImage(context),
-            
+
             // Channel Info
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                  backgroundColor:
+                      Theme.of(context).colorScheme.primaryContainer,
                   child: Text(
                     programme.channelName.substring(0, 1),
                     style: TextStyle(
@@ -202,11 +226,20 @@ class ProgramDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                // Bouton de direct si disponible
+                if (hasLiveUrl) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.live_tv, color: Colors.red),
+                    onPressed: () => _launchLiveUrl(channelConfig!.liveUrl!),
+                    tooltip: 'Regarder le direct',
+                  ),
+                ],
               ],
             ),
-            
+
             const SizedBox(height: 20),
-            
+
             // Title
             Text(
               programme.title,
@@ -215,9 +248,9 @@ class ProgramDetailScreen extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Description
             Text(
               programme.description.isEmpty
@@ -225,9 +258,9 @@ class ProgramDetailScreen extends StatelessWidget {
                   : programme.description,
               style: const TextStyle(fontSize: 16, height: 1.4),
             ),
-            
+
             const SizedBox(height: 20),
-            
+
             // Metadata Chips
             Wrap(
               spacing: 8,
@@ -235,7 +268,8 @@ class ProgramDetailScreen extends StatelessWidget {
               children: [
                 Chip(
                   label: Text(programme.category),
-                  backgroundColor: _getCategoryColor(context, programme.category),
+                  backgroundColor:
+                      _getCategoryColor(context, programme.category),
                 ),
                 Chip(
                   label: Text('${programme.durationMinutes} min'),
@@ -254,11 +288,38 @@ class ProgramDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (hasLiveUrl)
+                  ActionChip(
+                    label: const Text('Direct disponible'),
+                    avatar:
+                        const Icon(Icons.live_tv, size: 16, color: Colors.red),
+                    onPressed: () => _launchLiveUrl(channelConfig!.liveUrl!),
+                    backgroundColor: Colors.red.shade50,
+                  ),
               ],
             ),
-            
+            if (hasLiveUrl) ...[
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _launchLiveUrl(channelConfig!.liveUrl!),
+                  icon: const Icon(Icons.live_tv, color: Colors.red),
+                  label: const Text(
+                    'Regarder le direct',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.red.shade50,
+                    foregroundColor: Colors.red.shade800,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                ),
+              ),
+            ],
+
             const SizedBox(height: 30),
-            
+
             // Close Button
             SizedBox(
               width: double.infinity,
@@ -391,7 +452,7 @@ class FullScreenImage extends StatelessWidget {
               ),
             ),
           ),
-          
+
           // Close button
           Positioned(
             top: MediaQuery.of(context).padding.top + 16,
@@ -407,7 +468,7 @@ class FullScreenImage extends StatelessWidget {
               ),
             ),
           ),
-          
+
           // Title at bottom
           Positioned(
             bottom: MediaQuery.of(context).padding.bottom + 16,

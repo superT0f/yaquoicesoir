@@ -1,5 +1,5 @@
-.PHONY: all setup backend frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
-
+.PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
+.PHONY: bump bump-patch bump-minor bump-major
 # Colors for better output
 YELLOW=\033[1;33m
 GREEN=\033[1;32m
@@ -12,30 +12,59 @@ DB_NAME=yaquoicesoir
 XML_FILE=data/xmltv_fr.xml
 FLUTTER_DIR=frontend
 
-all: setup backend frontend
+all: help
+
+# Version bumping targets
+bump: bump-patch
+
+bump-patch:
+	@echo "$(BLUE)🔼 Bumping patch version...$(NC)"
+	@cd ${FLUTTER_DIR} && \
+	current_version=$$(grep -E '^version:' pubspec.yaml | sed 's/version: //' | tr -d ' ') && \
+	echo "Current version: $$current_version" && \
+	major_minor=$$(echo $$current_version | cut -d'+' -f1 | sed 's/\.[^.]*$$//') && \
+	patch=$$(echo $$current_version | cut -d'+' -f1 | awk -F. '{print $$NF}') && \
+	build=$$(echo $$current_version | cut -d'+' -f2) && \
+	new_patch=$$((patch + 1)) && \
+	new_version="$$major_minor.$$new_patch+$$((build + 1))" && \
+	sed -i "s/version: $$current_version/version: $$new_version/" pubspec.yaml && \
+	echo "$(GREEN)✓ Version bumped to: $$new_version$(NC)"
+
+bump-minor:
+	@echo "$(BLUE)🔼 Bumping minor version...$(NC)"
+	@cd ${FLUTTER_DIR} && \
+	current_version=$$(grep -E '^version:' pubspec.yaml | sed 's/version: //' | tr -d ' ') && \
+	echo "Current version: $$current_version" && \
+	major=$$(echo $$current_version | cut -d'+' -f1 | cut -d. -f1) && \
+	minor=$$(echo $$current_version | cut -d'+' -f1 | cut -d. -f2) && \
+	build=$$(echo $$current_version | cut -d'+' -f2) && \
+	new_minor=$$((minor + 1)) && \
+	new_version="$$major.$$new_minor.0+$$((build + 1))" && \
+	sed -i "s/version: $$current_version/version: $$new_version/" pubspec.yaml && \
+	echo "$(GREEN)✓ Version bumped to: $$new_version$(NC)"
+
+bump-major:
+	@echo "$(BLUE)🔼 Bumping major version...$(NC)"
+	@cd ${FLUTTER_DIR} && \
+	current_version=$$(grep -E '^version:' pubspec.yaml | sed 's/version: //' | tr -d ' ') && \
+	echo "Current version: $$current_version" && \
+	major=$$(echo $$current_version | cut -d'+' -f1 | cut -d. -f1) && \
+	build=$$(echo $$current_version | cut -d'+' -f2) && \
+	new_major=$$((major + 1)) && \
+	new_version="$$new_major.0.0+$$((build + 1))" && \
+	sed -i "s/version: $$current_version/version: $$new_version/" pubspec.yaml && \
+	echo "$(GREEN)✓ Version bumped to: $$new_version$(NC)"
+
+version:
+	@echo "$(BLUE)📋 Current version:$(NC)"
+	@cd ${FLUTTER_DIR} && grep "version:" pubspec.yaml
 
 setup:
 	@echo "$(BLUE)🚀 Initialisation du projet...$(NC)"
-	@which mysql > /dev/null || (echo "$(RED)❌ MySQL n'est pas installé$(NC)" && exit 1)
+#	@which mysql > /dev/null || (echo "$(RED)❌ MySQL n'est pas installé$(NC)" && exit 1)
 	@which node > /dev/null || (echo "$(RED)❌ Node.js n'est pas installé$(NC)" && exit 1)
 	@which flutter > /dev/null || (echo "$(RED)❌ Flutter n'est pas installé$(NC)" && exit 1)
 	@echo "$(GREEN)✓ Environnement vérifié$(NC)"
-
-backend:
-	@echo "$(BLUE)📡 Configuration du backend...$(NC)"
-	@sudo mysql -e "CREATE DATABASE IF NOT EXISTS ${DB_NAME}" 2>/dev/null || true
-	@sudo mysql ${DB_NAME} < backend/sql/schema.sql
-	@echo "$(GREEN)✓ Backend configuré$(NC)"
-
-import:
-	@echo "$(BLUE)📥 Import des données XML...$(NC)"
-	@if [ ! -f "${XML_FILE}" ]; then \
-		echo "$(RED)❌ Fichier XML non trouvé: ${XML_FILE}$(NC)"; \
-		exit 1; \
-	fi
-	@python3 scripts/xml_to_sql.py ${XML_FILE} backend/sql/import_data.sql
-	@sudo mysql ${DB_NAME} < backend/sql/import_data.sql
-	@echo "$(GREEN)✓ Données importées$(NC)"
 
 frontend:
 	@echo "$(BLUE)🎨 Installation des dépendances frontend...$(NC)"
@@ -50,7 +79,6 @@ deploy: flutter-build-web push
 	@echo "$(GREEN)✅ Déploiement terminé$(NC)"
 
 push: check-prod-link
-	
 	@echo "$(YELLOW)⬆️  Pushing frontend content...$(NC)"
 	@du -hs ./frontend/build/web/*
 	@time rsync -avz --no-owner --no-group ./frontend/build/web/ ./production/ \
@@ -99,21 +127,21 @@ umount:
 
 ingest:
 	@echo "$(YELLOW)📥 Génération du digest...$(NC)"
-	@gitingest . -e build -e production -e node_modules -e .git -e .vscode \
-	-e logs -e src/.env -e frontend/vuejs/node_modules -e frontend/vuejs/dist \
-	-e backend/sql/import_data.sql -e data/ -e frontend/vuejs/package-lock.json \
-	-e frontend/android -e frontend/linux -e frontend/build \
-	-e frontend/windows -e frontend/web -e frontend/.dart_tool
+	@gitingest . -e LICENSE -e build -e production -e node_modules \
+	-e .git -e .vscode -e logs -e src/.env 	-e data/import_data.sql \
+	-e data/ -e frontend/images/progs/ -e frontend/linux \
+	-e frontend/android -e frontend/windows -e frontend/web \
+	-e frontend/.dart_tool -e frontend/pubspec.lock
 	@echo "$(GREEN)✓ Digest généré$(NC)"
 	@ls -lh digest.txt
 
-# Commandes Flutter améliorées
 flutter-setup:
 	@echo "$(BLUE)🔄 Configuration de Flutter...$(NC)"
 	@cd ${FLUTTER_DIR} && flutter pub get
 	@echo "$(GREEN)✓ Flutter configuré$(NC)"
 
 run:flutter-run
+
 flutter-run:
 	@echo "$(BLUE)🚀 Lancement de l'application Flutter...$(NC)"
 	@if [ -f "${FLUTTER_DIR}/libx11fix.so" ]; then \
@@ -122,14 +150,27 @@ flutter-run:
 		cd ${FLUTTER_DIR} && flutter run; \
 	fi
 
+icons-update:
+	@echo "$(BLUE)🖼️  Mise à jour des icônes...$(NC)"
+	@cd ${FLUTTER_DIR} && flutter pub run flutter_launcher_icons:main
+	@echo "$(GREEN)✓ Icônes mises à jour$(NC)"
+	
 flutter-build-android:
 	@echo "$(BLUE)📱 Construction de l'APK Android...$(NC)"
 	@cd ${FLUTTER_DIR} && flutter clean && flutter pub get && flutter build apk --release
 	@echo "$(GREEN)✓ APK Android construit: ${FLUTTER_DIR}/build/app/outputs/flutter-apk/app-release.apk$(NC)"
+	@echo "$(YELLOW)📋 Version: ${FLUTTER_DIR}/pubspec.yaml$(NC)"
+	@cd ${FLUTTER_DIR} && grep "version:" pubspec.yaml
+
+deploy-apk: flutter-build-android
+	@echo "$(YELLOW)⬆️  Déploiement de l'APK...$(NC)"
+	@time rsync -avz --no-owner --no-group ${FLUTTER_DIR}/build/app/outputs/flutter-apk/app-release.apk* ./production/ \
+		&& echo "$(GREEN)✓ APK déployé$(NC)" \
+		|| (echo "$(RED)❌ Échec du déploiement de l'APK$(NC)" && exit 1)
 
 flutter-build-web:
 	@echo "$(BLUE)🌐 Construction de la version web...$(NC)"
-	@cd ${FLUTTER_DIR} && flutter build web --release
+	@cd ${FLUTTER_DIR} && flutter build web --release --no-wasm-dry-run
 	@echo "$(GREEN)✓ Version web construite: ${FLUTTER_DIR}/build/web/$(NC)"
 
 flutter-build-all: flutter-build-android flutter-build-web
@@ -142,21 +183,128 @@ flutter-clean:
 
 clean:
 	@echo "$(YELLOW)🧹 Nettoyage de l'environnement...$(NC)"
-	@rm -f backend/sql/import_data.sql
+	@rm -f data/import_data.sql
 	@cd frontend && rm -rf node_modules dist
 	@cd ${FLUTTER_DIR} && flutter clean
 	@echo "$(GREEN)✓ Environnement nettoyé$(NC)"
 
+
+.PHONY: download-images update-images
+
+import:
+	@echo "$(BLUE)📥 Import des données XML avec téléchargement d'images...$(NC)"
+	@if [ ! -f "${XML_FILE}" ]; then \
+		echo "$(RED)❌ Fichier XML non trouvé: ${XML_FILE}$(NC)"; \
+		exit 1; \
+	fi
+	@# Check if requests is available for image downloading
+	@if python3 -c "import requests" 2>/dev/null; then \
+		echo "$(GREEN)✓ Requests module available - image download enabled$(NC)"; \
+		python3 scripts/xml_to_sql.py ${XML_FILE} data/import_data.sql --download-images; \
+	else \
+		echo "$(YELLOW)⚠️  Requests module not available - skipping image download$(NC)"; \
+		echo "$(YELLOW)  Install with: pip3 install requests$(NC)"; \
+		python3 scripts/xml_to_sql.py ${XML_FILE} data/import_data.sql; \
+	fi
+	@echo "$(GREEN)✓ Données avec images : data/import_data.sql $(NC)"
+
+# Keep standalone download targets for manual use
+download-images:
+	@echo "$(BLUE)📥 Téléchargement des images des programmes...$(NC)"
+	@python3 scripts/download_images.py
+	@echo "$(GREEN)✓ Images des programmes téléchargées$(NC)"
+
+update-images:
+	@echo "$(BLUE)🔄 Mise à jour des URLs d'images manquantes...$(NC)"
+	@python3 scripts/download_images.py --placeholder-only
+	@echo "$(GREEN)✓ URLs d'images mises à jour$(NC)"
+
+install-deps:
+	@echo "$(BLUE)📦 Installation des dépendances Python...$(NC)"
+	@which pip3 > /dev/null && pip3 install requests || (echo "$(RED)❌ pip3 non disponible$(NC)" && exit 1)
+	@echo "$(GREEN)✓ Dépendances installées$(NC)"
+# Add to existing Makefile targets
+.PHONY: push-prog download-source create-config
+
+# Download XMLTV source
+download-source:
+	@echo "$(BLUE)📥 Downloading XMLTV source...$(NC)"
+	@python3 scripts/xml_to_sql.py --download-source
+	@echo "$(GREEN)✓ Source downloaded: data/xmltv_tnt.xml$(NC)"
+
+# Create default configuration
+create-config:
+	@echo "$(BLUE)⚙️ Creating default configuration...$(NC)"
+	@python3 scripts/xml_to_sql.py --create-config
+	@echo "$(GREEN)✓ Configuration created: config/channels.json$(NC)"
+
+# Push only program images to production
+push-prog: check-prod-link
+	@echo "$(YELLOW)🖼️  Pushing program images only...$(NC)"
+	@if [ -d "./frontend/images/progs" ]; then \
+		echo "$(BLUE)📁 Found program images directory$(NC)"; \
+		du -hs ./frontend/images/progs/; \
+		time rsync -avz --no-owner --no-group ./frontend/images/progs/ ./production/assets/images/progs/ \
+			&& echo "$(GREEN)✓ Program images deployed$(NC)" \
+			|| (echo "$(RED)❌ Failed to deploy program images$(NC)" && exit 1); \
+	else \
+		echo "$(YELLOW)⚠️  No program images directory found$(NC)"; \
+	fi
+
+# Enhanced import target that can download source
+import-enhanced: download-source
+	@echo "$(BLUE)📥 Import des données XML avec téléchargement d'images...$(NC)"
+	@if [ ! -f "data/xmltv_tnt.xml" ]; then \
+		echo "$(RED)❌ Fichier XML non trouvé: data/xmltv_tnt.xml$(NC)"; \
+		exit 1; \
+	fi
+	@# Check if requests is available for image downloading
+	@if python3 -c "import requests" 2>/dev/null; then \
+		echo "$(GREEN)✓ Requests module available - image download enabled$(NC)"; \
+		python3 scripts/xml_to_sql.py data/xmltv_tnt.xml data/import_data.sql --download-images; \
+	else \
+		echo "$(YELLOW)⚠️  Requests module not available - skipping image download$(NC)"; \
+		echo "$(YELLOW)  Install with: pip3 install requests$(NC)"; \
+		python3 scripts/xml_to_sql.py data/xmltv_tnt.xml data/import_data.sql; \
+	fi
+	@echo "$(GREEN)✓ Données importées avec images : data/import_data.sql $(NC)"
+
+generate-config:
+	@echo "$(BLUE)⚙️  Generating channel configuration from centralized source...$(NC)"
+	@python3 -c "\
+	import re, json\n\
+	with open('frontend/lib/config/channels.dart', 'r') as f:\n\
+		content = f.read()\n\
+	pattern = r\"id: '([^']+)'\"\n\
+	channel_ids = re.findall(pattern, content)\n\
+	config = {'channels': channel_ids}\n\
+	with open('config/channels.json', 'w') as f:\n\
+		json.dump(config, f, indent=2)\n\
+	print(f'✅ Generated config with {len(channel_ids)} channels')\n\
+	"
+
 help:
 	@echo "$(BLUE)📖 Commandes disponibles:$(NC)"
 	@echo "  $(YELLOW)make setup$(NC)     		- Configure l'environnement"
-	@echo "  $(YELLOW)make backend$(NC)   		- Initialise la base de données"
 	@echo "  $(YELLOW)make import$(NC)    		- Importe les données XML"
+	@echo "  $(YELLOW)make import-enhanced$(NC)    	- Télécharge la source et importe les données"
 	@echo "  $(YELLOW)make frontend$(NC)  		- Installe les dépendances Vue.js"
 	@echo "  $(YELLOW)make dev$(NC)       		- Lance le serveur de développement"
 	@echo "  $(YELLOW)make deploy$(NC)    		- Construit et déploie l'application"
+	@echo "  $(YELLOW)make push-prog$(NC)    		- Déploie uniquement les images des programmes"
 	@echo "  $(YELLOW)make mount$(NC)     		- Monte le répertoire de production"
 	@echo "  $(YELLOW)make umount$(NC)    		- Démont le répertoire de production"
+
+	@echo "  $(YELLOW)make download-source$(NC)    	- Télécharge le fichier XMLTV source"
+	@echo "  $(YELLOW)make create-config$(NC)    	- Crée le fichier de configuration des chaînes"
+
+	@echo ""
+	@echo "$(BLUE)🔄 Gestion de version:$(NC)"
+	@echo "  $(YELLOW)make version$(NC)     		- Affiche la version actuelle"
+	@echo "  $(YELLOW)make bump$(NC)        		- Incrémente la version patch (défaut)"
+	@echo "  $(YELLOW)make bump-patch$(NC)  		- Incrémente la version patch"
+	@echo "  $(YELLOW)make bump-minor$(NC)  		- Incrémente la version mineure"
+	@echo "  $(YELLOW)make bump-major$(NC)  		- Incrémente la version majeure"
 	@echo ""
 	@echo "$(BLUE)📱 Commandes Flutter:$(NC)"
 	@echo "  $(YELLOW)make flutter-setup$(NC)     	- Installe les dépendances Flutter"

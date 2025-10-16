@@ -6,7 +6,9 @@ header("Access-Control-Max-Age: 3600");
 header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
 
 include_once '../config/db.php';
-
+$local_images_base = '/assets/images/progs/';
+$placeholders_base = '/assets/images/placeholders/';
+$base_url = 'https://yaquoicesoir.prigent.site';
 $database = new Database();
 $db = $database->getConnection();
 
@@ -118,17 +120,19 @@ foreach ($prime_time_slots as $slot => $time_range) {
 
             // Check if program icon exists, otherwise use category-based placeholder
             $program_icon_url = $bestProgramme['icon_url'];
-            if (empty($program_icon_url)) {
-                // Use category-based placeholder
-                $program_icon_url = $base_url . $placeholder_path . $category_type . '.jpg';
-            } else {
-                // Verify if the image exists (optional - can be performance intensive)
-                // For better performance, you might want to skip this verification
-                // and handle 404s on the frontend
-                $headers = @get_headers($program_icon_url);
-                if (!$headers || strpos($headers[0], '200') === false) {
-                    $program_icon_url = $base_url . $placeholder_path . $category_type . '.jpg';
-                }
+            // Check if it's already a local image
+            if (empty($program_icon_url) || strpos($program_icon_url, $placeholders_base) !== false) {
+                // Already using placeholder or empty
+                $program_icon_url = $base_url . $placeholders_base . $category_type . '.jpg';
+            } elseif (strpos($program_icon_url, $local_images_base) === false) {
+                // It's an external URL, but we should have downloaded it by now
+                // For now, use category-based placeholder
+                $program_icon_url = $base_url . $placeholders_base . $category_type . '.jpg';
+            }
+
+            // If the URL doesn't start with base_url, prepend it
+            if (!empty($program_icon_url) && strpos($program_icon_url, 'http') !== 0) {
+                $program_icon_url = $base_url . $program_icon_url;
             }
 
             $slotProgrammes[] = [

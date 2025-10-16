@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:yaquoicesoir/config/config.dart';
 import 'package:yaquoicesoir/models/programme.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import '../config/channels.dart';
 
 class TimelineScreen extends StatefulWidget {
   final List<Programme> programmes;
@@ -26,15 +28,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   };
 
   // Define the channel order
-  static const List<String> channelOrder = [
-    'TF1',
-    'France 2',
-    'France 3',
-    'Canal+',
-    'Arte',
-    'M6',
-    'TMC'
-  ];
+  final List<String> channelOrder = Channels.channelNames;
 
   @override
   Widget build(BuildContext context) {
@@ -65,27 +59,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // const Text(
-          //   '📺 Grille des Programmes',
-          //   style: TextStyle(
-          //     fontSize: 20,
-          //     fontWeight: FontWeight.bold,
-          //   ),
-          // ),
-          // const SizedBox(height: 8),
-          // Text(
-          //   '${widget.programmes.length} programmes',
-          //   style: TextStyle(
-          //     fontSize: 14,
-          //     color: Colors.grey[600],
-          //   ),
-          // ),
-          // const SizedBox(height: 16),
-
-          // Prime Time Filter Header
           _buildPrimeTimeFilterHeader(),
           const SizedBox(height: 5),
-
           Expanded(
             child: ListView(
               children: [
@@ -267,6 +242,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
     String channelName,
     Map<int, List<Programme>> channelProgrammes,
   ) {
+    final channelConfig = Channels.getByName(channelName);
+    final hasLiveUrl = channelConfig?.liveUrl?.isNotEmpty ?? false;
+    final onTap = hasLiveUrl
+        ? () {
+            final liveUrl = channelConfig!.liveUrl!;
+            // Open the live URL in a webview or external browser
+            // For simplicity, using url_launcher package could be an option
+            launchUrl(Uri.parse(liveUrl));
+          }
+        : null;
     return Row(
       children: [
         // Compact Channel Logo
@@ -281,7 +266,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(5),
             child: CachedNetworkImage(
-              imageUrl: _getChannelLogoUrl(channelName),
+              imageUrl: _getChannelLogoUrl(channelProgrammes.values
+                  .firstWhere((programmes) => programmes.isNotEmpty)[0]
+                  .channelId),
               fit: BoxFit.contain,
               placeholder: (context, url) => Container(
                 color: Colors.grey.shade100,
@@ -308,6 +295,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ),
         ),
         _buildCompactPrimeTimeIndicators(channelProgrammes),
+        if (hasLiveUrl)
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              margin: const EdgeInsets.only(left: 4),
+              child: const Icon(
+                Icons.live_tv,
+                size: 12,
+                color: Colors.red,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -729,30 +728,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
 
-  String _getChannelLogoUrl(String channelName) {
-    final channelMap = {
-      'TF1': '${AppConfig.assetsBaseUrl}/tf1.png',
-      'France 2': '${AppConfig.assetsBaseUrl}/france2.png',
-      'France 3': '${AppConfig.assetsBaseUrl}/france3.png',
-      'Canal+': '${AppConfig.assetsBaseUrl}/canalplus.png',
-      'Arte': '${AppConfig.assetsBaseUrl}/arte.png',
-      'M6': '${AppConfig.assetsBaseUrl}/m6.png',
-      'TMC': '${AppConfig.assetsBaseUrl}/tmc.png',
-    };
-
-    // Try exact match first
-    if (channelMap.containsKey(channelName)) {
-      return channelMap[channelName]!;
-    }
-
-    // Try partial match
-    for (final key in channelMap.keys) {
-      if (channelName.contains(key) || key.contains(channelName)) {
-        return channelMap[key]!;
-      }
-    }
-
-    // Fallback to placeholder
-    return '${AppConfig.assetsBaseUrl}/placeholders/default.jpg';
+  String _getChannelLogoUrl(String channelId) {
+    return AppConfig.channelLogos[channelId] ??
+        '${AppConfig.assetsBaseUrl}/placeholder.png';
   }
 }

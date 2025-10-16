@@ -3,7 +3,9 @@ data/xmltv_fr.xml
 frontend/dist
 frontend/node_modules
 production
-backend/sql/import_data.sql
+data/import_data.sql
 backend/config/.env
 .vscode/settings.json
 frontend/flutter/libx11fix.so
+frontend/images/progs/*
+scripts/__pycache__

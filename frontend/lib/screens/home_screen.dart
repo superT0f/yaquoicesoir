@@ -10,6 +10,7 @@ import 'package:yaquoicesoir/widgets/date_selector.dart';
 import 'package:yaquoicesoir/screens/program_list_screen.dart';
 import 'package:yaquoicesoir/screens/timeline_screen.dart';
 import 'package:yaquoicesoir/screens/program_detail_screen.dart';
+import '../config/channels.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,18 +28,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _hasError = false;
   Set<String> _selectedChannels = {};
   int _currentViewIndex = 1; // 0 = List, 1 = Timeline
-
-  // Liste des chaînes disponibles
-  List<String> _availableChannels = [
-    'TF1',
-    'France 2',
-    'France 3',
-    'Canal+',
-    'Arte',
-    'M6',
-    'TMC'
-  ];
-
+  List<String> _availableChannels = Channels.channelNames;
+  
   @override
   void initState() {
     super.initState();
@@ -120,14 +111,14 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-void _showProgramDetails(Programme programme) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (context) => ProgramDetailScreen(programme: programme),
-    ),
-  );
-}
+  void _showProgramDetails(Programme programme) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ProgramDetailScreen(programme: programme),
+      ),
+    );
+  }
 
   List<Programme> get _filteredProgrammes {
     if (_selectedChannels.isEmpty) return _programmes;
@@ -136,77 +127,78 @@ void _showProgramDetails(Programme programme) {
       return _selectedChannels.contains(programme.channelName);
     }).toList();
   }
-@override
-Widget build(BuildContext context) {
-  return Scaffold(
-    appBar: AppBar(
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('📺 YaQuoiCeSoir'),
-          const SizedBox(height: 2),
-          Text(
-            _buildCompactDateDisplay(),
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.normal,
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('📺 YaQuoiCeSoir'),
+            const SizedBox(height: 2),
+            Text(
+              _buildCompactDateDisplay(),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        // Move view mode selector to actions for better space usage
+        actions: [
+          // Compact view mode selector
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                // View mode toggle as compact icons
+                _buildCompactViewModeSelector(),
+                const SizedBox(width: 8),
+                ChannelFilter(
+                  selectedChannels: _selectedChannels,
+                  onFilterChanged: _onFilterChanged,
+                  availableChannels: _availableChannels,
+                ),
+                DateSelector(
+                  selectedDate: _selectedDate,
+                  onDateChanged: _onDateChanged,
+                ),
+              ],
             ),
           ),
         ],
       ),
-      backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-      // Move view mode selector to actions for better space usage
-      actions: [
-        // Compact view mode selector
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              // View mode toggle as compact icons
-              _buildCompactViewModeSelector(),
-              const SizedBox(width: 8),
-              ChannelFilter(
-                selectedChannels: _selectedChannels,
-                onFilterChanged: _onFilterChanged,
-                availableChannels: _availableChannels,
-              ),
-              DateSelector(
-                selectedDate: _selectedDate,
-                onDateChanged: _onDateChanged,
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-    body: _buildBody(),
-    bottomNavigationBar: const Footer(),
-  );
-}
-
-String _buildCompactDateDisplay() {
-  final today = DateTime.now();
-  final tomorrow = today.add(const Duration(days: 1));
-  final yesterday = today.subtract(const Duration(days: 1));
-  
-  if (_selectedDate.year == today.year && 
-      _selectedDate.month == today.month && 
-      _selectedDate.day == today.day) {
-    return "Aujourd'hui • ${date_utils.formatDisplayDate(_selectedDate)}";
-  } else if (_selectedDate.year == tomorrow.year && 
-             _selectedDate.month == tomorrow.month && 
-             _selectedDate.day == tomorrow.day) {
-    return 'Demain • ${date_utils.formatDisplayDate(_selectedDate)}';
-  } else if (_selectedDate.year == yesterday.year && 
-             _selectedDate.month == yesterday.month && 
-             _selectedDate.day == yesterday.day) {
-    return 'Hier • ${date_utils.formatDisplayDate(_selectedDate)}';
-  } else {
-    return date_utils.formatDisplayDate(_selectedDate);
+      body: _buildBody(),
+      bottomNavigationBar: const Footer(),
+    );
   }
-}
-// Add this method for compact view mode selector
+
+  String _buildCompactDateDisplay() {
+    final today = DateTime.now();
+    final tomorrow = today.add(const Duration(days: 1));
+    final yesterday = today.subtract(const Duration(days: 1));
+
+    if (_selectedDate.year == today.year &&
+        _selectedDate.month == today.month &&
+        _selectedDate.day == today.day) {
+      return "Aujourd'hui • ${date_utils.formatDisplayDate(_selectedDate)}";
+    } else if (_selectedDate.year == tomorrow.year &&
+        _selectedDate.month == tomorrow.month &&
+        _selectedDate.day == tomorrow.day) {
+      return 'Demain • ${date_utils.formatDisplayDate(_selectedDate)}';
+    } else if (_selectedDate.year == yesterday.year &&
+        _selectedDate.month == yesterday.month &&
+        _selectedDate.day == yesterday.day) {
+      return 'Hier • ${date_utils.formatDisplayDate(_selectedDate)}';
+    } else {
+      return date_utils.formatDisplayDate(_selectedDate);
+    }
+  }
+
   Widget _buildCompactViewModeSelector() {
     return Container(
       decoration: BoxDecoration(
@@ -255,18 +247,17 @@ String _buildCompactDateDisplay() {
     );
   }
 
+  Widget _buildBody() {
+    if (_isLoading && _programmes.isEmpty) {
+      return const LoadingWidget();
+    }
 
-Widget _buildBody() {
-  if (_isLoading && _programmes.isEmpty) {
-    return const LoadingWidget();
+    if (_hasError && _programmes.isEmpty) {
+      return _buildErrorWidget();
+    }
+
+    return _buildContent();
   }
-
-  if (_hasError && _programmes.isEmpty) {
-    return _buildErrorWidget();
-  }
-
-  return _buildContent();
-}
 
   Widget _buildContent() {
     if (_isLoading) {
