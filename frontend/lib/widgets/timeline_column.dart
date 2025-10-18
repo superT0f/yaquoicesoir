@@ -21,9 +21,9 @@ class TimelineColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: color.withOpacity(0.3),
+        color: color.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.5)),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Column(
         children: [
@@ -31,7 +31,7 @@ class TimelineColumn extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.5),
+              color: color.withValues(alpha: 0.5),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),
@@ -78,7 +78,7 @@ class TimelineColumn extends StatelessWidget {
 
 class TimelineProgramItem extends StatelessWidget {
   final Programme programme;
-  final VoidCallback onTap; // This can remain VoidCallback since it doesn't need parameters
+  final VoidCallback onTap;
 
   const TimelineProgramItem({
     super.key,
@@ -86,7 +86,6 @@ class TimelineProgramItem extends StatelessWidget {
     required this.onTap,
   });
 
-  // ... rest of the TimelineProgramItem class remains the same
   String _formatTime(DateTime time) {
     return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
@@ -104,7 +103,6 @@ class TimelineProgramItem extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ... rest of the build method remains the same
               Row(
                 children: [
                   Container(

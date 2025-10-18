@@ -3,11 +3,20 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:yaquoicesoir/models/programme.dart';
 import 'package:yaquoicesoir/config/channels.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/config.dart';
 
 class ProgramDetailScreen extends StatelessWidget {
   final Programme programme;
 
   const ProgramDetailScreen({super.key, required this.programme});
+
+  String _getChannelLogoUrl(String channelId) {
+    final channelConfig = Channels.getById(channelId);
+    if (channelConfig != null) {
+      return '${AppConfig.assetsBaseUrl}/${channelConfig.logoFileName}';
+    }
+    return '${AppConfig.assetsBaseUrl}/placeholder.png';
+  }
 
   Future<void> _launchLiveUrl(String url) async {
     if (await canLaunchUrl(Uri.parse(url))) {
@@ -178,12 +187,6 @@ class ProgramDetailScreen extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -196,14 +199,40 @@ class ProgramDetailScreen extends StatelessWidget {
             // Channel Info
             Row(
               children: [
-                CircleAvatar(
-                  backgroundColor:
-                      Theme.of(context).colorScheme.primaryContainer,
-                  child: Text(
-                    programme.channelName.substring(0, 1),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.bold,
+                // Channel Logo
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: CachedNetworkImage(
+                      imageUrl: _getChannelLogoUrl(programme.channelId),
+                      fit: BoxFit.contain,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey.shade100,
+                        child: const Icon(Icons.tv, color: Colors.grey),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.grey.shade100,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.tv, size: 20, color: Colors.grey),
+                            Text(
+                              programme.channelName.substring(0, 2),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -226,18 +255,22 @@ class ProgramDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Bouton de direct si disponible
                 if (hasLiveUrl) ...[
                   const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.live_tv, color: Colors.red),
+                  FilledButton.icon(
                     onPressed: () => _launchLiveUrl(channelConfig!.liveUrl!),
-                    tooltip: 'Regarder le direct',
+                    icon: const Icon(Icons.live_tv, size: 16),
+                    label: const Text('Direct'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                    ),
                   ),
                 ],
               ],
             ),
-
             const SizedBox(height: 20),
 
             // Title
@@ -288,45 +321,7 @@ class ProgramDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (hasLiveUrl)
-                  ActionChip(
-                    label: const Text('Direct disponible'),
-                    avatar:
-                        const Icon(Icons.live_tv, size: 16, color: Colors.red),
-                    onPressed: () => _launchLiveUrl(channelConfig!.liveUrl!),
-                    backgroundColor: Colors.red.shade50,
-                  ),
               ],
-            ),
-            if (hasLiveUrl) ...[
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _launchLiveUrl(channelConfig!.liveUrl!),
-                  icon: const Icon(Icons.live_tv, color: Colors.red),
-                  label: const Text(
-                    'Regarder le direct',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.red.shade50,
-                    foregroundColor: Colors.red.shade800,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 30),
-
-            // Close Button
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Fermer'),
-              ),
             ),
           ],
         ),

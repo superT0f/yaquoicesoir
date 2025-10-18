@@ -64,7 +64,7 @@ class Channels {
         id: 'W9.fr',
         name: 'W9',
         popular: true,
-        logoFileName: 'w9.png',
+        logoFileName: 'W9.png',
         liveUrl: 'https://www.6play.fr/w9/direct'),
     ChannelConfig(
         id: 'TMC.fr',
@@ -83,7 +83,7 @@ class Channels {
         name: 'LCP',
         popular: true,
         logoFileName: 'LaChaineParlementaire.png',
-        liveUrl: 'https://www.lcp.fr/direct'),
+        liveUrl: 'https://lcp.fr/direct-lcp-5434'),
     ChannelConfig(
         id: 'France4.fr',
         name: 'France 4',

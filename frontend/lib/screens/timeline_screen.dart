@@ -247,8 +247,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final onTap = hasLiveUrl
         ? () {
             final liveUrl = channelConfig!.liveUrl!;
-            // Open the live URL in a webview or external browser
-            // For simplicity, using url_launcher package could be an option
             launchUrl(Uri.parse(liveUrl));
           }
         : null;
@@ -294,71 +292,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
             ),
           ),
         ),
-        _buildCompactPrimeTimeIndicators(channelProgrammes),
         if (hasLiveUrl)
           GestureDetector(
             onTap: onTap,
-            child: Container(
-              margin: const EdgeInsets.only(left: 4),
-              child: const Icon(
-                Icons.live_tv,
-                size: 12,
-                color: Colors.red,
+            child: FilledButton.icon(
+              onPressed: () => onTap!(),
+              icon: const Icon(Icons.live_tv, size: 16),
+              label: const Text('Direct'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               ),
             ),
           ),
       ],
     );
-  }
-
-  Widget _buildCompactPrimeTimeIndicators(
-      Map<int, List<Programme>> channelProgrammes) {
-    return Row(
-      children: [1, 2, 3].map((slot) {
-        final hasProgrammes = channelProgrammes[slot]?.isNotEmpty ?? false;
-        final isVisible = _primeTimeVisibility[slot] ?? true;
-
-        return Container(
-          margin: const EdgeInsets.symmetric(horizontal: 1),
-          child: Tooltip(
-            message: 'Prime $slot (${_getPrimeTimeLabel(slot)})',
-            child: Container(
-              width: 10, // Smaller size
-              height: 10,
-              decoration: BoxDecoration(
-                color: hasProgrammes && isVisible
-                    ? _getPrimeTimeColor(slot)
-                    : Colors.grey.shade300,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: hasProgrammes
-                      ? _getPrimeTimeColor(slot)
-                      : Colors.grey.shade400,
-                  width: 1,
-                ),
-              ),
-              child: hasProgrammes && !isVisible
-                  ? const Icon(Icons.visibility_off,
-                      size: 6, color: Colors.white)
-                  : null,
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  String _getPrimeTimeLabel(int slot) {
-    switch (slot) {
-      case 1:
-        return '20:35-22:00';
-      case 2:
-        return '22:00-00:00';
-      case 3:
-        return '00:00-02:00';
-      default:
-        return '';
-    }
   }
 
   Widget _buildProgrammesGrid(Map<int, List<Programme>> channelProgrammes) {
@@ -517,16 +467,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withOpacity(0.7),
+                      Colors.black.withValues(alpha: .7),
                       Colors.transparent,
                       Colors.transparent,
-                      Colors.black.withOpacity(0.8),
+                      Colors.black.withValues(alpha: .8),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(6), // Reduced padding
+                  padding: const EdgeInsets.all(6),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -546,7 +496,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               _formatTime(programme.startTime),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 8, // Smaller font
+                                fontSize: 12, // Smaller font
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -555,15 +505,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 4, vertical: 1),
                             decoration: BoxDecoration(
-                              color: _getPrimeTimeColor(programme.primeTimeSlot)
-                                  .withOpacity(0.9),
+                              color: Colors.grey.shade800,
                               borderRadius: BorderRadius.circular(3),
                             ),
                             child: Text(
-                              'P${programme.primeTimeSlot}',
+                              '${programme.durationMinutes} min',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 8,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -575,32 +524,38 @@ class _TimelineScreenState extends State<TimelineScreen> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Title
-                          Text(
-                            programme.title,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10, // Smaller font
-                              fontWeight: FontWeight.w600,
-                              shadows: [
-                                Shadow(
-                                  blurRadius: 4,
-                                  color: Colors.black87,
-                                ),
-                              ],
+                          Row(children: [
+                            // Title
+                            Text(
+                              programme.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10, // Smaller font
+                                fontWeight: FontWeight.w600,
+                                shadows: [
+                                  Shadow(
+                                    blurRadius: 4,
+                                    color: Colors.black87,
+                                  ),
+                                ],
+                              ),
+                              maxLines: isWideLayout ? 3 : 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: isWideLayout ? 3 : 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            const SizedBox(width: 6),
+                            Icon(
+                              _getCategoryIcon(programme.category),
+                              size: 20,
+                              color: Colors.grey.shade400,
+                            ),
+                          ]),
 
                           const SizedBox(height: 2), // Reduced spacing
-
                           // Metadata row
                           Row(
                             children: [
-                              // Duration
                               Text(
-                                '${programme.durationMinutes}min',
+                                programme.category,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 8, // Smaller font
@@ -613,15 +568,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                   ],
                                 ),
                               ),
-
-                              const SizedBox(width: 4), // Reduced spacing
-
+                              const SizedBox(width: 4),
                               // Rating
                               Row(
                                 children: [
                                   const Icon(Icons.star,
-                                      size: 8,
-                                      color: Colors.amber), // Smaller icon
+                                      size: 8, color: Colors.amber),
                                   const SizedBox(width: 1),
                                   Text(
                                     programme.importanceScore
@@ -662,7 +614,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
-            _getCategoryIcon(programme.categoryType),
+            _getCategoryIcon(programme.category),
             size: isWideLayout ? 40 : 32,
             color: Colors.grey.shade400,
           ),
@@ -694,30 +646,28 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  Color _getPrimeTimeColor(int slot) {
-    switch (slot) {
-      case 1:
-        return Colors.red;
-      case 2:
-        return Colors.orange;
-      case 3:
-        return Colors.blue;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  IconData _getCategoryIcon(String categoryType) {
-    switch (categoryType) {
+  IconData _getCategoryIcon(String category) {
+    switch (category.toLowerCase()) {
       case 'film':
         return Icons.movie;
+      case 'série':
       case 'series':
-        return Icons.tv;
+        return Icons.tv_outlined;
       case 'sport':
         return Icons.sports;
-      case 'documentary':
-        return Icons.document_scanner;
+      case 'magazine':
+        return Icons.menu_book;
+      case 'documentaire':
+        return Icons.book_rounded;
+      case 'musique':
+        return Icons.music_note;
+      case 'divertissement':
+        return Icons.theater_comedy;
+      case 'jeunesse':
+        return Icons.child_care;
       case 'news':
+      case 'actualites':
+      case 'journal':
         return Icons.article;
       default:
         return Icons.live_tv;

@@ -154,32 +154,31 @@ class ProgramCard extends StatelessWidget {
                           ),
                         ),
                         Text(
+                          '${_formatTime(programme.startTime)} ',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
                           '${_formatTime(programme.startTime)} - ${_formatTime(programme.stopTime)} • ${programme.durationMinutes}min',
                           style: TextStyle(
                             color: Colors.grey.shade600,
                             fontSize: 12,
                           ),
                         ),
+                        Text(
+                          '${_formatTime(programme.stopTime)} ',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontSize: 12,
+                          ),
+                        ),
+
                       ],
                     ),
                   ),
-                  // Prime time badge
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _getPrimeTimeColor(programme.primeTimeSlot),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Prime ${programme.primeTimeSlot}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+
                 ],
               ),
             ),
@@ -229,7 +228,7 @@ class ProgramCard extends StatelessWidget {
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                           colors: [
-                            Colors.black.withOpacity(0.7),
+                            Colors.black.withValues(alpha: 0.7),
                             Colors.transparent,
                           ],
                         ),
