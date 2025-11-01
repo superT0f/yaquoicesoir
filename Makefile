@@ -75,9 +75,18 @@ dev:
 	@echo "$(BLUE)🔧 Lancement du serveur de développement...$(NC)"
 	@cd frontend && npm run dev
 
-deploy: flutter-build-web laravel-install laravel-migrate laravel-cache push
-	@echo "$(GREEN)✅ Déploiement Frontend terminé$(NC)"
-	@echo "$(GREEN)✅ Déploiement Laravel terminé$(NC)"
+deploy: flutter-build-web laravel-build push deploy-post
+	@echo "$(GREEN)✅ Déploiement complet terminé$(NC)"
+	@echo "$(BLUE)📝 N'oubliez pas d'importer les données via Adminer:$(NC)"
+	@echo "   make sync-via-adminer"
+
+laravel-build:
+	@echo "$(BLUE)🔨 Building Laravel for production...$(NC)"
+	@cd backend && composer install --no-dev --optimize-autoloader
+	@cd backend && php artisan config:cache
+	@cd backend && php artisan route:cache
+	@cd backend && php artisan view:cache
+	@echo "$(GREEN)✓ Laravel built and optimized$(NC)"
 
 push: check-prod-link
 	@echo "$(YELLOW)⬆️  Pushing frontend content...$(NC)"
@@ -96,11 +105,27 @@ push: check-prod-link
 		--exclude 'storage/framework/sessions/*' \
 		--exclude 'storage/framework/views/*' \
 		--exclude '.env' \
-		--exclude 'vendor/' \
+		--exclude '.env.example' \
 		--exclude 'node_modules/' \
+		--exclude 'tests/' \
+		--exclude '.git*' \
 		./backend/ ./production/api/ \
 		&& echo "$(GREEN)✓ Backend Laravel déployé vers production/api/$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement backend$(NC)" && exit 1)
+
+deploy-post:
+	@echo "$(BLUE)🔧 Configuration post-déploiement...$(NC)"
+	@if [ -f ./backend/.env.production ]; then \
+		cp ./backend/.env.production ./production/api/.env && \
+		echo "$(GREEN)✓ .env.production copié$(NC)"; \
+	else \
+		echo "$(YELLOW)⚠️  Pas de .env.production trouvé$(NC)"; \
+	fi
+	@echo "$(YELLOW)📝 Configuration des permissions...$(NC)"
+	@echo "$(BLUE)ℹ️  En production, assurez-vous que:$(NC)"
+	@echo "   - storage/ et bootstrap/cache/ sont writables"
+	@echo "   - Le serveur web pointe vers production/api/public/"
+	@echo "   - PHP-FPM est configuré pour Laravel"
 	
 check-prod-link:
 	@echo "$(YELLOW)🔍 Vérification des sources de production...$(NC)"
