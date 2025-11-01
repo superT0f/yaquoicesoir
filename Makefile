@@ -75,8 +75,9 @@ dev:
 	@echo "$(BLUE)🔧 Lancement du serveur de développement...$(NC)"
 	@cd frontend && npm run dev
 
-deploy: flutter-build-web push
-	@echo "$(GREEN)✅ Déploiement terminé$(NC)"
+deploy: flutter-build-web laravel-install laravel-migrate laravel-cache push
+	@echo "$(GREEN)✅ Déploiement Frontend terminé$(NC)"
+	@echo "$(GREEN)✅ Déploiement Laravel terminé$(NC)"
 
 push: check-prod-link
 	@echo "$(YELLOW)⬆️  Pushing frontend content...$(NC)"
@@ -84,11 +85,21 @@ push: check-prod-link
 	@time rsync -avz --no-owner --no-group ./frontend/build/web/ ./production/ \
 		&& echo "$(GREEN)✓ Frontend déployé$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement frontend$(NC)" && exit 1)
-	@echo "$(YELLOW)⬆️  Pushing backend content...$(NC)"
-	@du -hs ./backend/api/ ./backend/config/
-	@echo "$(YELLOW) to production...$(NC)"
-	@time rsync -avz --no-owner --no-group ./backend/ ./production/ \
-		&& echo "$(GREEN)✓ Backend déployé$(NC)" \
+	@echo "$(YELLOW)⬆️  Pushing backend content (Laravel)...$(NC)"
+	@if [ -d ./backend/app ]; then \
+		du -hs ./backend/app/ ./backend/config/ ./backend/public/ 2>/dev/null || true; \
+	fi
+	@echo "$(YELLOW) Syncing Laravel backend to production...$(NC)"
+	@time rsync -avz --no-owner --no-group \
+		--exclude 'storage/logs/*' \
+		--exclude 'storage/framework/cache/*' \
+		--exclude 'storage/framework/sessions/*' \
+		--exclude 'storage/framework/views/*' \
+		--exclude '.env' \
+		--exclude 'vendor/' \
+		--exclude 'node_modules/' \
+		./backend/ ./production/api/ \
+		&& echo "$(GREEN)✓ Backend Laravel déployé vers production/api/$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement backend$(NC)" && exit 1)
 	
 check-prod-link:
@@ -116,6 +127,22 @@ mount:
 	echo "$(GREEN)✓ Répertoire monté$(NC)" || \
 	(echo "$(RED)❌ Échec du montage$(NC)" && exit 1)
 
+tunnel-mysql:
+	@echo "$(BLUE)🔌 Creating SSH tunnel to production MySQL...$(NC)"
+	@if [ -z "${G_LOGIN}" ] || [ -z "${G_HOST}" ]; then \
+		echo "$(RED)❌ Variables d'environnement manquantes: G_LOGIN, G_HOST$(NC)"; \
+		exit 1; \
+	fi
+	@echo "$(YELLOW)SSH tunnel will be created on port 13306$(NC)"
+	@echo "$(YELLOW)You may be prompted for your SSH password$(NC)"
+	@echo "$(YELLOW)Press Ctrl+C to close the tunnel when done$(NC)"
+	@echo ""
+	@echo "$(GREEN)In another terminal, you can now:$(NC)"
+	@echo "  cd backend && php artisan sync:production --test"
+	@echo "  cd backend && php artisan sync:production"
+	@echo ""
+	@ssh -o StrictHostKeyChecking=no -L 13306:localhost:3306 ${G_LOGIN}@${G_HOST}
+
 umount:
 	@echo "$(YELLOW)⬇️  Démontage du répertoire...$(NC)"
 	@if mountpoint -q ./production; then \
@@ -131,7 +158,9 @@ ingest:
 	-e .git -e .vscode -e logs -e src/.env 	-e data/import_data.sql \
 	-e data/ -e frontend/images/progs/ -e frontend/linux \
 	-e frontend/android -e frontend/windows -e frontend/web \
-	-e frontend/.dart_tool -e frontend/pubspec.lock
+	-e frontend/.dart_tool -e frontend/pubspec.lock \
+	-e backend/vendor/ -e backend/.env -e backend/composer.lock \
+	-e backend/storage/
 	@echo "$(GREEN)✓ Digest généré$(NC)"
 	@ls -lh digest.txt
 
@@ -180,6 +209,112 @@ flutter-clean:
 	@echo "$(YELLOW)🧹 Nettoyage des builds Flutter...$(NC)"
 	@cd ${FLUTTER_DIR} && flutter clean
 	@echo "$(GREEN)✓ Nettoyage terminé$(NC)"
+
+
+# Commandes Laravel
+laravel-install:
+	@echo "$(BLUE)📦 Installation de Laravel...$(NC)"
+	@cd backend && composer install --no-dev --optimize-autoloader
+	@echo "$(GREEN)✓ Laravel installé$(NC)"
+
+# Import TV data with Laravel
+tv-update:
+	@echo "$(BLUE)📺 Updating TV data (PRIME TIME ONLY: 19h-23h)...$(NC)"
+	@cd backend && php artisan tv:update
+	@echo "$(GREEN)✓ TV data updated (406 prime time programs)$(NC)"
+
+tv-update-all:
+	@echo "$(BLUE)📺 Updating TV data (ALL PROGRAMS)...$(NC)"
+	@cd backend && php artisan tv:update --all-programs
+	@echo "$(GREEN)✓ TV data updated (all programs)$(NC)"
+
+tv-import:
+	@echo "$(BLUE)📥 Importing XMLTV data (PRIME TIME: 19h-23h)...$(NC)"
+	@cd backend && php artisan xmltv:import --download --prime-time-only
+	@echo "$(GREEN)✓ XMLTV data imported (prime time only)$(NC)"
+
+tv-import-all:
+	@echo "$(BLUE)📥 Importing XMLTV data (ALL PROGRAMS)...$(NC)"
+	@cd backend && php artisan xmltv:import --download
+	@echo "$(GREEN)✓ XMLTV data imported (all programs)$(NC)"
+
+tv-import-with-images:
+	@echo "$(BLUE)📥 Importing XMLTV data with images (PRIME TIME)...$(NC)"
+	@cd backend && php artisan xmltv:import --download --download-images --prime-time-only
+	@echo "$(GREEN)✓ XMLTV data imported with images$(NC)"
+
+download-logos:
+	@echo "$(BLUE)🎨 Downloading channel logos...$(NC)"
+	@cd backend && php artisan channels:download-logos
+	@echo "$(GREEN)✓ Channel logos downloaded$(NC)"
+
+download-program-images:
+	@echo "$(BLUE)🖼️  Downloading program images...$(NC)"
+	@cd backend && php artisan programs:download-images
+	@echo "$(GREEN)✓ Program images downloaded$(NC)"
+
+# Production sync commands
+sync-production:
+	@echo "$(BLUE)🔄 Syncing to production database...$(NC)"
+	@cd backend && php artisan sync:production
+	@echo "$(GREEN)✓ Production sync completed$(NC)"
+
+sync-production-test:
+	@echo "$(BLUE)🔌 Testing production database connection...$(NC)"
+	@cd backend && php artisan sync:production --test
+	@echo "$(GREEN)✓ Connection test completed$(NC)"
+
+sync-production-channels:
+	@echo "$(BLUE)📺 Syncing channels to production...$(NC)"
+	@cd backend && php artisan sync:production --channels-only
+	@echo "$(GREEN)✓ Channels synced$(NC)"
+
+sync-production-programmes:
+	@echo "$(BLUE)🎬 Syncing programmes to production...$(NC)"
+	@cd backend && php artisan sync:production --programmes-only
+	@echo "$(GREEN)✓ Programmes synced$(NC)"
+
+# Export SQL for manual upload
+export-sql:
+	@echo "$(BLUE)📤 Exporting database to SQL file...$(NC)"
+	@cd backend && php artisan export:sql ../production_sync.sql
+	@echo "$(GREEN)✓ SQL exported: production_sync.sql$(NC)"
+	@echo "$(YELLOW)📋 Upload this file via Adminer:$(NC)"
+	@echo "   1. Open Adminer in browser"
+	@echo "   2. Select database"
+	@echo "   3. Import → Choose file → production_sync.sql"
+	@echo "   4. Execute"
+
+# Upload SQL to production server (requires production mount)
+upload-sql:
+	@echo "$(BLUE)📤 Uploading SQL to production server...$(NC)"
+	@cd backend && php artisan upload:sql
+	@echo "$(GREEN)✓ Open the URL shown above in your browser!$(NC)"
+
+# Complete workflow: export and upload
+sync-via-adminer:
+	@echo "$(BLUE)🔄 Export & Upload to production...$(NC)"
+	@cd backend && php artisan upload:sql --export
+	@echo "$(GREEN)✓ Ready! Open the Adminer URL above$(NC)"
+
+laravel-init:
+	@echo "$(BLUE)🔄 Initialisation de Laravel...$(NC)"
+	@cd backend && composer dump-autoload
+	@cd backend && php artisan key:generate
+	@echo "$(GREEN)✓ Laravel initialisé$(NC)"
+
+laravel-migrate:
+	@echo "$(BLUE)🔄 Exécution des migrations...$(NC)"
+	@cd backend && php artisan migrate --force
+	@echo "$(GREEN)✓ Migrations exécutées$(NC)"
+
+laravel-cache:
+	@echo "$(BLUE)⚡ Mise en cache de Laravel...$(NC)"
+	@cd backend && php artisan config:cache
+	@cd backend && php artisan route:cache
+	@echo "$(GREEN)✓ Cache Laravel généré$(NC)"
+
+laravel-setup: laravel-install laravel-init laravel-migrate laravel-cache
 
 clean:
 	@echo "$(YELLOW)🧹 Nettoyage de l'environnement...$(NC)"
@@ -305,6 +440,22 @@ help:
 	@echo "  $(YELLOW)make bump-patch$(NC)  		- Incrémente la version patch"
 	@echo "  $(YELLOW)make bump-minor$(NC)  		- Incrémente la version mineure"
 	@echo "  $(YELLOW)make bump-major$(NC)  		- Incrémente la version majeure"
+	@echo ""
+	@echo "$(BLUE)📺 Commandes TV Data (Laravel):$(NC)"
+	@echo "  $(YELLOW)make tv-update$(NC)     		- Mise à jour PRIME TIME (19h-23h, ~400 programmes)"
+	@echo "  $(YELLOW)make tv-update-all$(NC)     	- Mise à jour TOUS les programmes (~1900)"
+	@echo "  $(YELLOW)make tv-import$(NC)     		- Import PRIME TIME uniquement"
+	@echo "  $(YELLOW)make tv-import-all$(NC)     	- Import TOUS les programmes"
+	@echo "  $(YELLOW)make tv-import-with-images$(NC)	- Import PRIME TIME avec images"
+	@echo "  $(YELLOW)make download-logos$(NC)     	- Télécharge les logos des chaînes"
+	@echo "  $(YELLOW)make download-program-images$(NC)	- Télécharge les images des programmes"
+	@echo ""
+	@echo "$(BLUE)🔄 Production Sync:$(NC)"
+	@echo "  $(YELLOW)make sync-via-adminer$(NC)     	- Export & Upload SQL (recommended)"
+	@echo "  $(YELLOW)make export-sql$(NC)     		- Export SQL file only"
+	@echo "  $(YELLOW)make upload-sql$(NC)     		- Upload SQL to production server"
+	@echo "  $(YELLOW)make sync-production-test$(NC)     	- Test connexion base de données production"
+	@echo "  $(YELLOW)make sync-production$(NC)     	- Sync complète vers production (SSH tunnel)"
 	@echo ""
 	@echo "$(BLUE)📱 Commandes Flutter:$(NC)"
 	@echo "  $(YELLOW)make flutter-setup$(NC)     	- Installe les dépendances Flutter"

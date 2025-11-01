@@ -1,0 +1,47 @@
+# Environment files
+.env
+.env.production
+.env.backup
+.phpunit.result.cache
+
+# Composer dependencies
+/vendor/
+
+# Storage
+/storage/*.key
+/storage/app/*
+!/storage/app/.gitignore
+!/storage/app/data/
+/storage/app/data/*.xml
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/testing/*
+!/storage/framework/testing/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/logs/*
+!/storage/logs/.gitignore
+
+# Public storage link
+/public/storage
+/public/hot
+
+# Downloaded program images (too large for git)
+/public/images/progs/*.jpg
+/public/images/progs/*.png
+
+# Node modules (si besoin futur)
+/node_modules
+npm-debug.log
+yarn-error.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
