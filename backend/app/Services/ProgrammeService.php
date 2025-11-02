@@ -118,12 +118,14 @@ class ProgrammeService
 
     private function getProgramIconUrl(?string $iconUrl, string $categoryType): string
     {
+        $extension = ($categoryType === 'default') ? '.jpg' : '.svg';
+        
         if (empty($iconUrl) || str_contains($iconUrl, $this->placeholdersBase)) {
-            return $this->baseUrl . $this->placeholdersBase . $categoryType . '.jpg';
+            return $this->baseUrl . $this->placeholdersBase . $categoryType . $extension;
         }
 
         if (!str_contains($iconUrl, $this->localImagesBase)) {
-            return $this->baseUrl . $this->placeholdersBase . $categoryType . '.jpg';
+            return $this->baseUrl . $this->placeholdersBase . $categoryType . $extension;
         }
 
         if (!str_starts_with($iconUrl, 'http')) {
