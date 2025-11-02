@@ -13,7 +13,7 @@ app('router')->setCompiledRoutes(
         array (
           0 => 
           array (
-            '_route' => 'generated::5rIyVdxxrbub9v85',
+            '_route' => 'generated::vwCyNCqCY5o9nUCr',
           ),
           1 => NULL,
           2 => 
@@ -33,7 +33,7 @@ app('router')->setCompiledRoutes(
         array (
           0 => 
           array (
-            '_route' => 'generated::OYky2LZv6xBFyXXt',
+            '_route' => 'generated::w8V0QaefxLG6h2ZS',
           ),
           1 => NULL,
           2 => 
@@ -53,7 +53,7 @@ app('router')->setCompiledRoutes(
         array (
           0 => 
           array (
-            '_route' => 'generated::mDaIbtPbz3pyUmO0',
+            '_route' => 'generated::gVBG7kPfOQ2yiBc4',
           ),
           1 => NULL,
           2 => 
@@ -73,7 +73,7 @@ app('router')->setCompiledRoutes(
         array (
           0 => 
           array (
-            '_route' => 'generated::THQygDfGVW9iUvFz',
+            '_route' => 'generated::AJ6PLt0s0e96RZaZ',
           ),
           1 => NULL,
           2 => 
@@ -98,7 +98,7 @@ app('router')->setCompiledRoutes(
   ),
   'attributes' => 
   array (
-    'generated::5rIyVdxxrbub9v85' => 
+    'generated::vwCyNCqCY5o9nUCr' => 
     array (
       'methods' => 
       array (
@@ -119,7 +119,7 @@ app('router')->setCompiledRoutes(
         'where' => 
         array (
         ),
-        'as' => 'generated::5rIyVdxxrbub9v85',
+        'as' => 'generated::vwCyNCqCY5o9nUCr',
       ),
       'fallback' => false,
       'defaults' => 
@@ -135,7 +135,7 @@ app('router')->setCompiledRoutes(
       'waitSeconds' => NULL,
       'withTrashed' => false,
     ),
-    'generated::OYky2LZv6xBFyXXt' => 
+    'generated::w8V0QaefxLG6h2ZS' => 
     array (
       'methods' => 
       array (
@@ -154,13 +154,13 @@ app('router')->setCompiledRoutes(
         \'message\' => \'YaQuoiCeSoir API\',
         \'version\' => \'1.0\'
     ]);
-}";s:5:"scope";s:37:"Illuminate\\Routing\\RouteFileRegistrar";s:4:"this";N;s:4:"self";s:32:"00000000000002f40000000000000000";}}',
+}";s:5:"scope";s:37:"Illuminate\\Routing\\RouteFileRegistrar";s:4:"this";N;s:4:"self";s:32:"00000000000005280000000000000000";}}',
         'namespace' => NULL,
         'prefix' => 'api',
         'where' => 
         array (
         ),
-        'as' => 'generated::OYky2LZv6xBFyXXt',
+        'as' => 'generated::w8V0QaefxLG6h2ZS',
       ),
       'fallback' => false,
       'defaults' => 
@@ -176,7 +176,7 @@ app('router')->setCompiledRoutes(
       'waitSeconds' => NULL,
       'withTrashed' => false,
     ),
-    'generated::mDaIbtPbz3pyUmO0' => 
+    'generated::gVBG7kPfOQ2yiBc4' => 
     array (
       'methods' => 
       array (
@@ -204,8 +204,8 @@ app('router')->setCompiledRoutes(
                     return response(\\Illuminate\\Support\\Facades\\View::file(\'/home/tof/project/yaquoicesoir/backend/vendor/laravel/framework/src/Illuminate/Foundation/Configuration\'.\'/../resources/health-up.blade.php\', [
                         \'exception\' => $exception,
                     ]), status: $exception ? 500 : 200);
-                }";s:5:"scope";s:54:"Illuminate\\Foundation\\Configuration\\ApplicationBuilder";s:4:"this";N;s:4:"self";s:32:"00000000000002f90000000000000000";}}',
-        'as' => 'generated::mDaIbtPbz3pyUmO0',
+                }";s:5:"scope";s:54:"Illuminate\\Foundation\\Configuration\\ApplicationBuilder";s:4:"this";N;s:4:"self";s:32:"000000000000052d0000000000000000";}}',
+        'as' => 'generated::gVBG7kPfOQ2yiBc4',
       ),
       'fallback' => false,
       'defaults' => 
@@ -221,7 +221,7 @@ app('router')->setCompiledRoutes(
       'waitSeconds' => NULL,
       'withTrashed' => false,
     ),
-    'generated::THQygDfGVW9iUvFz' => 
+    'generated::AJ6PLt0s0e96RZaZ' => 
     array (
       'methods' => 
       array (
@@ -237,13 +237,13 @@ app('router')->setCompiledRoutes(
         ),
         'uses' => 'O:55:"Laravel\\SerializableClosure\\UnsignedSerializableClosure":1:{s:12:"serializable";O:46:"Laravel\\SerializableClosure\\Serializers\\Native":5:{s:3:"use";a:0:{}s:8:"function";s:44:"function () {
     return \\view(\'welcome\');
-}";s:5:"scope";s:37:"Illuminate\\Routing\\RouteFileRegistrar";s:4:"this";N;s:4:"self";s:32:"00000000000002ff0000000000000000";}}',
+}";s:5:"scope";s:37:"Illuminate\\Routing\\RouteFileRegistrar";s:4:"this";N;s:4:"self";s:32:"00000000000005330000000000000000";}}',
         'namespace' => NULL,
         'prefix' => '',
         'where' => 
         array (
         ),
-        'as' => 'generated::THQygDfGVW9iUvFz',
+        'as' => 'generated::AJ6PLt0s0e96RZaZ',
       ),
       'fallback' => false,
       'defaults' => 

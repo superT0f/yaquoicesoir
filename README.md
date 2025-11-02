@@ -12,7 +12,30 @@ French tv website to answer this question : yaquoicesoir ?
 
 ## Getting started
 
-Make help for details
+### 🚀 Quick Start
+
+```bash
+# Menu interactif (recommandé)
+php artisan menu
+# ou
+./menu.sh
+
+# Aide Makefile
+make help
+```
+
+### 📺 Menu Interactif
+
+La commande `php artisan menu` lance une interface interactive complète avec :
+
+- 📊 Dashboard avec statistiques en temps réel
+- 📥 Import & synchronisation (XMLTV, SQL, images)
+- 📤 Export & déploiement (SQL, production, Adminer)
+- 🔧 Maintenance & nettoyage (cache, optimisation)
+- 📊 Statistiques détaillées par chaîne
+- 💻 Outils développement (Tinker, routes, tests)
+
+Plus d'infos : [MENU_COMMAND.md](./backend/MENU_COMMAND.md)
 
 ## main files
 

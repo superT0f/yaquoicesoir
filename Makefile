@@ -1,5 +1,5 @@
 .PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
-.PHONY: bump bump-patch bump-minor bump-major
+.PHONY: bump bump-patch bump-minor bump-major menu
 # Colors for better output
 YELLOW=\033[1;33m
 GREEN=\033[1;32m
@@ -98,8 +98,9 @@ push: check-prod-link
 	@if [ -d ./backend/app ]; then \
 		du -hs ./backend/app/ ./backend/config/ ./backend/public/ 2>/dev/null || true; \
 	fi
-	@echo "$(YELLOW) Syncing Laravel backend to production...$(NC)"
+	@echo "$(YELLOW) Syncing Laravel backend to production (excluding vendor)...$(NC)"
 	@time rsync -avz --no-owner --no-group \
+		--exclude 'vendor/' \
 		--exclude 'storage/logs/*' \
 		--exclude 'storage/framework/cache/*' \
 		--exclude 'storage/framework/sessions/*' \
@@ -126,6 +127,12 @@ deploy-post:
 	@echo "   - storage/ et bootstrap/cache/ sont writables"
 	@echo "   - Le serveur web pointe vers production/api/public/"
 	@echo "   - PHP-FPM est configuré pour Laravel"
+	@echo ""
+	@echo "$(YELLOW)📦 IMPORTANT: Connectez-vous en SSH et exécutez:$(NC)"
+	@echo "   cd ~/vhosts/default/api && composer install --no-dev --optimize-autoloader"
+	@echo "   cd ~/vhosts/default/api && php artisan config:cache"
+	@echo "   cd ~/vhosts/default/api && php artisan route:cache"
+	@echo "   cd ~/vhosts/default/api && php artisan view:cache"
 	
 check-prod-link:
 	@echo "$(YELLOW)🔍 Vérification des sources de production...$(NC)"
@@ -176,6 +183,25 @@ umount:
 		echo "$(YELLOW)⚠️  Le répertoire n'est pas monté$(NC)"; \
 	fi
 	@rmdir ./production 2>/dev/null || true
+
+dump-sql:
+	@echo "$(YELLOW)📦 Génération du dump SQL pour Adminer...$(NC)"
+	@cd backend && php artisan export:sql
+	@echo "$(GREEN)✓ Dump généré: production/_adminer/adminer.sql.gz$(NC)"
+	@ls -lh production/_adminer/adminer.sql.gz 2>/dev/null || echo "$(RED)❌ Fichier non créé$(NC)"
+	@echo "$(BLUE)📝 Ouvrez Adminer et le fichier sera auto-importé:$(NC)"
+	@echo "   https://yaquoicesoir.prigent.site/_adminer/adminer-5.4.1.php?username=yaquoicesoir&db=yaquoicesoir&import="
+
+sync-via-adminer: dump-sql
+	@echo "$(GREEN)✅ Dump SQL prêt pour l'import via Adminer$(NC)"
+	@echo "$(BLUE)👉 Suivez ces étapes:$(NC)"
+	@echo "   1. Ouvrez l'URL Adminer dans votre navigateur"
+	@echo "   2. Le fichier adminer.sql.gz sera automatiquement détecté"
+	@echo "   3. Cliquez sur 'Exécuter' pour importer"
+
+menu:
+	@echo "$(BLUE)📺 Lancement du menu interactif...$(NC)"
+	@cd backend && php artisan menu
 
 ingest:
 	@echo "$(YELLOW)📥 Génération du digest...$(NC)"
@@ -491,6 +517,7 @@ help:
 	@echo "  $(YELLOW)make flutter-clean$(NC)     	- Nettoie les builds Flutter"
 	@echo ""
 	@echo "$(BLUE)🔧 Utilitaires:$(NC)"
+	@echo "  $(YELLOW)make menu$(NC)      		- 📺 Menu interactif Laravel (recommandé!)"
 	@echo "  $(YELLOW)make clean$(NC)     		- Nettoie l'environnement"
 	@echo "  $(YELLOW)make ingest$(NC)    		- Génère le digest du projet"
 	@echo "  $(YELLOW)make help$(NC)      		- Affiche cette aide"

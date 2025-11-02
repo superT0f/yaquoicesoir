@@ -24,27 +24,28 @@ class UpdateTvDataCommand extends Command
 
         // Step 1: Import XMLTV data
         $this->info("📺 Step 1: Importing XMLTV data...");
-        $downloadOption = $this->option('skip-download') ? '' : '--download';
-        $imagesOption = $this->option('skip-images') ? '' : '--download-images';
         
         // By default, import only prime time programs unless --all-programs is specified
-        $primeTimeOption = '';
         if ($this->option('all-programs')) {
             $this->info("📅 Mode: Importing ALL programs");
-        } elseif ($this->option('prime-time-only')) {
-            $primeTimeOption = '--prime-time-only';
-            $this->info("🌙 Mode: Importing PRIME TIME programs only (19h-23h)");
         } else {
-            // Default to prime time only
-            $primeTimeOption = '--prime-time-only';
             $this->info("🌙 Mode: Importing PRIME TIME programs only (19h-23h) - Use --all-programs to import all");
         }
         
-        $exitCode = $this->call('xmltv:import', array_filter([
-            $downloadOption,
-            $imagesOption,
-            $primeTimeOption,
-        ]));
+        $options = [];
+        if (!$this->option('skip-download')) {
+            $options['--download'] = true;
+        }
+        if (!$this->option('skip-images')) {
+            $options['--download-images'] = true;
+        }
+        if ($this->option('all-programs')) {
+            // Don't add --prime-time-only
+        } else {
+            $options['--prime-time-only'] = true;
+        }
+        
+        $exitCode = $this->call('xmltv:import', $options);
 
         if ($exitCode !== 0) {
             $this->error("❌ XMLTV import failed!");
