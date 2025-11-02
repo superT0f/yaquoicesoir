@@ -67,13 +67,39 @@ setup:
 	@echo "$(GREEN)✓ Environnement vérifié$(NC)"
 
 frontend:
-	@echo "$(BLUE)🎨 Installation des dépendances frontend...$(NC)"
-	@cd frontend && npm install --silent
+	@echo "$(BLUE)🎨 Installation des dépendances frontend (Flutter)...$(NC)"
+	@cd frontend && flutter pub get
 	@echo "$(GREEN)✓ Dépendances frontend installées$(NC)"
 
 dev:
-	@echo "$(BLUE)🔧 Lancement du serveur de développement...$(NC)"
-	@cd frontend && npm run dev
+	@echo "$(BLUE)🔧 Lancement du serveur de développement Flutter (Linux)...$(NC)"
+	@cd frontend && flutter run -d linux
+
+dev-backend:
+	@echo "$(BLUE)🚀 Lancement du serveur backend Laravel...$(NC)"
+	@echo "$(YELLOW)💡 API disponible sur http://localhost:8000/api$(NC)"
+	@cd backend && php artisan serve --host=0.0.0.0 --port=8000
+
+dev-web-flutter:
+	@echo "$(BLUE)🌐 Lancement du serveur Flutter en mode développement...$(NC)"
+	@echo "$(YELLOW)💡 Ouvrez http://localhost:8080 dans votre navigateur$(NC)"
+	@echo "$(YELLOW)⚠️  Assurez-vous que le backend Laravel tourne sur le port 8000 (make dev-backend)$(NC)"
+	@cd frontend && flutter run -d web-server --web-port=8080
+
+dev-web:
+	@echo "$(BLUE)🌐 Lancement du serveur Web (build production)...$(NC)"
+	@echo "$(YELLOW)💡 Ouvrez http://localhost:8080 dans votre navigateur$(NC)"
+	@echo "$(YELLOW)⚠️  Assurez-vous que le backend Laravel tourne sur le port 8000 (make dev-backend)$(NC)"
+	@echo "$(BLUE)🔨 Building Flutter web...$(NC)"
+	@cd frontend && flutter build web --release
+	@echo "$(GREEN)✓ Build complete$(NC)"
+	@echo "$(BLUE)🚀 Starting HTTP server on port 8080...$(NC)"
+	@cd frontend/build/web && python3 -m http.server 8080
+
+dev-full:
+	@echo "$(BLUE)🚀 Lancement complet du serveur de développement...$(NC)"
+	@echo "$(YELLOW)⚠️  Démarrez d'abord le backend dans un terminal: make dev-backend$(NC)"
+	@echo "$(YELLOW)⚠️  Puis le frontend dans un autre: make dev-web$(NC)"
 
 deploy: flutter-build-web laravel-build push deploy-post
 	@echo "$(GREEN)✅ Déploiement complet terminé$(NC)"
@@ -94,6 +120,10 @@ push: check-prod-link
 	@time rsync -avz --no-owner --no-group ./frontend/build/web/ ./production/ \
 		&& echo "$(GREEN)✓ Frontend déployé$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement frontend$(NC)" && exit 1)
+	@echo "$(YELLOW)⬆️  Copying production .htaccess...$(NC)"
+	@cp config/.htaccess.production ./production/.htaccess \
+		&& echo "$(GREEN)✓ .htaccess déployé$(NC)" \
+		|| echo "$(YELLOW)⚠️  .htaccess non trouvé$(NC)"
 	@echo "$(YELLOW)⬆️  Pushing backend content (Laravel)...$(NC)"
 	@if [ -d ./backend/app ]; then \
 		du -hs ./backend/app/ ./backend/config/ ./backend/public/ 2>/dev/null || true; \
@@ -192,12 +222,7 @@ dump-sql:
 	@echo "$(BLUE)📝 Ouvrez Adminer et le fichier sera auto-importé:$(NC)"
 	@echo "   https://yaquoicesoir.prigent.site/_adminer/adminer-5.4.1.php?username=yaquoicesoir&db=yaquoicesoir&import="
 
-sync-via-adminer: dump-sql
-	@echo "$(GREEN)✅ Dump SQL prêt pour l'import via Adminer$(NC)"
-	@echo "$(BLUE)👉 Suivez ces étapes:$(NC)"
-	@echo "   1. Ouvrez l'URL Adminer dans votre navigateur"
-	@echo "   2. Le fichier adminer.sql.gz sera automatiquement détecté"
-	@echo "   3. Cliquez sur 'Exécuter' pour importer"
+# Legacy target - use the one below (line 350) which uses artisan upload:sql
 
 menu:
 	@echo "$(BLUE)📺 Lancement du menu interactif...$(NC)"
@@ -474,8 +499,9 @@ help:
 	@echo "  $(YELLOW)make setup$(NC)     		- Configure l'environnement"
 	@echo "  $(YELLOW)make import$(NC)    		- Importe les données XML"
 	@echo "  $(YELLOW)make import-enhanced$(NC)    	- Télécharge la source et importe les données"
-	@echo "  $(YELLOW)make frontend$(NC)  		- Installe les dépendances Vue.js"
-	@echo "  $(YELLOW)make dev$(NC)       		- Lance le serveur de développement"
+	@echo "  $(YELLOW)make frontend$(NC)  		- Installe les dépendances Flutter"
+	@echo "  $(YELLOW)make dev$(NC)       		- Lance le serveur de développement (Linux)"
+	@echo "  $(YELLOW)make dev-web$(NC)   		- Lance le serveur de développement (Web)"
 	@echo "  $(YELLOW)make deploy$(NC)    		- Construit et déploie l'application"
 	@echo "  $(YELLOW)make push-prog$(NC)    		- Déploie uniquement les images des programmes"
 	@echo "  $(YELLOW)make mount$(NC)     		- Monte le répertoire de production"
