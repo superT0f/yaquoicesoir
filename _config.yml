@@ -3,7 +3,14 @@ description: Guide TV intelligent et moderne - Trouvez le meilleur programme ce 
 url: https://supert0f.gitlab.io
 baseurl: /yaquoicesoir
 
-# Exclude files from Jekyll processing
+# Build settings
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+  hard_wrap: false
+
+# Exclude files
 exclude:
   - backend/
   - frontend/
@@ -17,9 +24,10 @@ exclude:
   - Makefile
   - "*.cast"
   - digest.txt
+  - .git/
+  - .gitignore
 
-# Markdown settings
-markdown: kramdown
-kramdown:
-  input: GFM
-  syntax_highlighter: rouge
+# Include
+include:
+  - _layouts
+  - assets
