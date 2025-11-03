@@ -317,6 +317,30 @@ php artisan migrate:fresh
 php artisan tv:update
 ```
 
+### Production: "Connection refused" ou "No space left"
+
+Sur Gandi, MySQL utilise TCP sur localhost (pas de socket):
+
+```bash
+# Vérifier la config (depuis le repo local avec production monté)
+make prod-fix-db
+make prod-logs-view
+make prod-logs-clear
+
+# Ou manuellement
+cd production/api
+grep DB_ .env
+> storage/logs/laravel.log  # Clear logs
+```
+
+**Configuration requise dans `.env` production:**
+- `DB_HOST=localhost`
+- `DB_PORT=3306`
+- `LOG_CHANNEL=daily` (rotation automatique)
+- `LOG_LEVEL=error` (moins verbeux)
+
+**Ne PAS définir `DB_SOCKET`** sur l'hébergement Gandi.
+
 ## 📚 Documentation
 
 - [Guide Migration Laravel 12](../docs/MIGRATION_LARAVEL_12.md)

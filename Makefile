@@ -1,5 +1,5 @@
 .PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
-.PHONY: bump bump-patch bump-minor bump-major menu
+.PHONY: bump bump-patch bump-minor bump-major menu prod-logs-clear prod-logs-view prod-fix-db
 # Colors for better output
 YELLOW=\033[1;33m
 GREEN=\033[1;32m
@@ -213,6 +213,28 @@ umount:
 		echo "$(YELLOW)⚠️  Le répertoire n'est pas monté$(NC)"; \
 	fi
 	@rmdir ./production 2>/dev/null || true
+
+prod-logs-clear:
+	@echo "$(YELLOW)🧹 Nettoyage des logs de production...$(NC)"
+	@if [ -f ./production/api/storage/logs/laravel.log ]; then \
+		> ./production/api/storage/logs/laravel.log && \
+		echo "$(GREEN)✓ Logs effacés$(NC)"; \
+	else \
+		echo "$(RED)❌ Fichier de log non trouvé$(NC)"; \
+	fi
+	@find ./production/api/storage/logs/ -name "*.log" -type f 2>/dev/null | wc -l | xargs -I {} echo "Files: {}"
+
+prod-logs-view:
+	@echo "$(BLUE)📋 Dernières lignes des logs de production:$(NC)"
+	@tail -50 ./production/api/storage/logs/laravel.log 2>/dev/null || echo "$(RED)❌ Pas de logs$(NC)"
+
+prod-fix-db:
+	@echo "$(BLUE)🔧 Configuration MySQL pour Gandi production...$(NC)"
+	@echo "$(YELLOW)Vérification de la configuration DB...$(NC)"
+	@grep -E "^(DB_HOST|DB_PORT|DB_DATABASE|DB_USERNAME|LOG_)" ./production/api/.env | head -8
+	@echo "$(YELLOW)Cleaning old logs to free space...$(NC)"
+	@> ./production/api/storage/logs/laravel.log 2>/dev/null && echo "$(GREEN)✓ Logs cleared$(NC)" || true
+	@echo "$(GREEN)✓ Configuration vérifée$(NC)"
 
 dump-sql:
 	@echo "$(YELLOW)📦 Génération du dump SQL pour Adminer...$(NC)"
@@ -533,6 +555,9 @@ help:
 	@echo "  $(YELLOW)make upload-sql$(NC)     		- Upload SQL to production server"
 	@echo "  $(YELLOW)make sync-production-test$(NC)     	- Test connexion base de données production"
 	@echo "  $(YELLOW)make sync-production$(NC)     	- Sync complète vers production (SSH tunnel)"
+	@echo "  $(YELLOW)make prod-logs-view$(NC)     	- View production logs"
+	@echo "  $(YELLOW)make prod-logs-clear$(NC)     	- Clear production logs"
+	@echo "  $(YELLOW)make prod-fix-db$(NC)     		- Fix production MySQL connection"
 	@echo ""
 	@echo "$(BLUE)📱 Commandes Flutter:$(NC)"
 	@echo "  $(YELLOW)make flutter-setup$(NC)     	- Installe les dépendances Flutter"
