@@ -16,9 +16,9 @@ French tv website to answer this question : yaquoicesoir ?
 
 ```bash
 # Menu interactif (recommandé)
-php artisan menu
+make menu
 # ou
-./menu.sh
+cd backend && php artisan app:interactive-menu
 
 # Aide Makefile
 make help
@@ -37,7 +37,7 @@ La commande `php artisan menu` lance une interface interactive complète avec :
 
 ![Menu Artisan Demo](./artisan-menu-demo.gif)
 
-Plus d'infos : [MENU_COMMAND.md](./backend/MENU_COMMAND.md)
+Plus d'infos : [Backend README](./backend/README.md) | [Development Guide](./DEVELOPMENT.md)
 
 #### 🎬 Enregistrement Asciinema
 
@@ -50,37 +50,35 @@ Pour voir localement :
 asciinema play artisan-menu-demo.cast
 ```
 
-## main files
+## Structure du projet
 
 ```
 .
-├── backend
-│   ├── api
-│   │   └── programmes.php
-│   ├── config
-│   │   └── db.php
-│   └── sql
-│       ├── create_user.template.sql
-│       ├── import_data.sql
-│       ├── schema.sql
-│       └── view.sql
-├── data
-│   └── xmltv_fr.xml
-├── digest.txt
-├── frontend    # flutter       @see ./frontend/README
-├── production  # mount point   @see Makefile:mount
-├── LICENSE
-├── Makefile
-├── README.md   # its me !
-└── scripts
-    └── xml_to_sql.py
+├── backend/           # Laravel API
+│   ├── app/          # Application code
+│   ├── database/     # Migrations & seeders
+│   ├── routes/       # API routes
+│   └── public/       # Entry point
+├── frontend/          # Flutter app
+│   ├── lib/          # Dart code
+│   └── assets/       # Images & resources
+├── data/              # XMLTV source files
+├── scripts/           # Import & processing scripts
+│   └── xml_to_sql.py
+├── production/        # Production mount point
+├── Makefile           # Build & deploy commands
+└── README.md          # This file
 ```
 
-more doc on frontend par [here](./frontend/README.md)
+## Documentation
+
+- 📱 **[Frontend (Flutter)](./frontend/README.md)** - Application mobile/web/desktop
+- 🔧 **[Backend (Laravel)](./backend/README.md)** - API REST et documentation
+- 💻 **[Development Guide](./DEVELOPMENT.md)** - Guide de développement
+- 🎬 **[Demo & Screenshots](./DEMO.md)** - Démonstrations et captures
 
 ## License
 GPL V3, @see [LICENSE](./LICENSE)
 
 ## Project status
 POC
-
