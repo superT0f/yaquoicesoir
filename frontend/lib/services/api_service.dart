@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:yaquoicesoir/config/config.dart';
 import 'package:yaquoicesoir/models/programme.dart';
 
 class ApiService {
@@ -9,10 +10,9 @@ class ApiService {
       final String formattedDate =
           "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
 
-      // Try with timeout and better error handling
+      // Use the new Laravel API endpoint
       final response = await http.get(
-        Uri.parse(
-            'https://yaquoicesoir.prigent.site/api/programmes.php?date=$formattedDate'),
+        Uri.parse('${AppConfig.apiBaseUrl}/programmes?date=$formattedDate'),
         headers: {
           'Accept': 'application/json',
         },

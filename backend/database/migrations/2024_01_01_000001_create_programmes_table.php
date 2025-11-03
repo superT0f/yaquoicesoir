@@ -22,11 +22,6 @@ return new class extends Migration
             
             $table->index(['channel_id', 'start_time']);
             $table->index(['start_time']);
-            
-            $table->foreign('channel_id')
-                  ->references('channel_id')
-                  ->on('channels')
-                  ->onDelete('cascade');
         });
     }
 

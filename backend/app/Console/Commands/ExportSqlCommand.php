@@ -53,8 +53,9 @@ class ExportSqlCommand extends Command
             }
 
             if (!$this->option('schema-only')) {
-                // Export data
+                // Export data (truncate first, in correct order for FK constraints)
                 $this->info("📊 Exporting data...");
+                $this->truncateTables($fp, $useGzip);
                 $this->exportChannels($fp, $useGzip);
                 $this->exportProgrammes($fp, $useGzip);
             }
@@ -150,6 +151,19 @@ class ExportSqlCommand extends Command
         return $sql;
     }
 
+    private function truncateTables($fp, bool $useGzip): void
+    {
+        $this->info("  🗑️  Truncating tables (in correct order for FK constraints)...");
+        
+        $this->fwrite_both($fp, "-- ----------------------------\n", $useGzip);
+        $this->fwrite_both($fp, "-- Truncate tables (child tables first)\n", $useGzip);
+        $this->fwrite_both($fp, "-- ----------------------------\n", $useGzip);
+        
+        // Truncate child table first (programmes references channels)
+        $this->fwrite_both($fp, "TRUNCATE TABLE `programmes`;\n", $useGzip);
+        $this->fwrite_both($fp, "TRUNCATE TABLE `channels`;\n\n", $useGzip);
+    }
+
     private function exportChannels($fp, bool $useGzip): void
     {
         $this->info("  📺 Exporting channels...");
@@ -157,7 +171,6 @@ class ExportSqlCommand extends Command
         $this->fwrite_both($fp, "-- ----------------------------\n", $useGzip);
         $this->fwrite_both($fp, "-- Records of channels\n", $useGzip);
         $this->fwrite_both($fp, "-- ----------------------------\n", $useGzip);
-        $this->fwrite_both($fp, "TRUNCATE TABLE `channels`;\n\n", $useGzip);
         
         $channels = DB::table('channels')->get();
         $bar = $this->output->createProgressBar($channels->count());
@@ -190,7 +203,6 @@ class ExportSqlCommand extends Command
         $this->fwrite_both($fp, "-- ----------------------------\n", $useGzip);
         $this->fwrite_both($fp, "-- Records of programmes\n", $useGzip);
         $this->fwrite_both($fp, "-- ----------------------------\n", $useGzip);
-        $this->fwrite_both($fp, "TRUNCATE TABLE `programmes`;\n", $useGzip);
         
         $programmes = DB::table('programmes')->get();
         $bar = $this->output->createProgressBar($programmes->count());
@@ -203,7 +215,7 @@ class ExportSqlCommand extends Command
 
         foreach ($programmes as $programme) {
             $values = sprintf(
-                "(%s, %s, %s, %s, %s, %s, %s, %s)",
+                "(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 $this->escape($programme->channel_id),
                 $this->escape($programme->start_time),
                 $this->escape($programme->stop_time),
@@ -211,14 +223,19 @@ class ExportSqlCommand extends Command
                 $this->escape($programme->description ?? null),
                 $this->escape($programme->category ?? null),
                 $this->escape($programme->rating ?? null),
-                $this->escape($programme->icon_url ?? null)
+                $this->escape($programme->icon_url ?? null),
+                $this->escape($programme->prime_time_slot ?? null),
+                $this->escape($programme->is_prime_time ?? 0),
+                $this->escape($programme->importance_score ?? 0),
+                $this->escape($programme->created_at ?? null),
+                $this->escape($programme->updated_at ?? null)
             );
             
             $batch[] = $values;
             $count++;
 
             if (count($batch) >= $batchSize) {
-                $sql = "INSERT INTO `programmes` (`channel_id`, `start_time`, `stop_time`, `title`, `description`, `category`, `rating`, `icon_url`) VALUES\n";
+                $sql = "INSERT INTO `programmes` (`channel_id`, `start_time`, `stop_time`, `title`, `description`, `category`, `rating`, `icon_url`, `prime_time_slot`, `is_prime_time`, `importance_score`, `created_at`, `updated_at`) VALUES\n";
                 $sql .= implode(",\n", $batch) . ";\n";
                 $this->fwrite_both($fp, $sql, $useGzip);
                 $batch = [];
@@ -229,7 +246,7 @@ class ExportSqlCommand extends Command
 
         // Write remaining batch
         if (!empty($batch)) {
-            $sql = "INSERT INTO `programmes` (`channel_id`, `start_time`, `stop_time`, `title`, `description`, `category`, `rating`, `icon_url`) VALUES\n";
+            $sql = "INSERT INTO `programmes` (`channel_id`, `start_time`, `stop_time`, `title`, `description`, `category`, `rating`, `icon_url`, `prime_time_slot`, `is_prime_time`, `importance_score`, `created_at`, `updated_at`) VALUES\n";
             $sql .= implode(",\n", $batch) . ";\n";
             $this->fwrite_both($fp, $sql, $useGzip);
         }
