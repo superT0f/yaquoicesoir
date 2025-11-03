@@ -1,14 +1,20 @@
 # yaquoicesoir
 
 French tv website to answer this question : yaquoicesoir ?
-## screenshots
+
+## 🎬 Démo Interactive
+
+[![asciicast](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH.svg)](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)
+
+**[▶️ Voir la démo interactive du menu artisan](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
+
+![Menu Artisan Demo](./artisan-menu-demo.gif)
+
+## Screenshots
 
 ![android](./screenshots/2025-10-07-android.png)
 
-
 ![linux](./screenshots/2025-10-07-program-detail.png)
-
-
 
 ## Getting started
 
@@ -26,7 +32,7 @@ make help
 
 ### 📺 Menu Interactif
 
-La commande `php artisan menu` lance une interface interactive complète avec :
+La commande `make menu` lance une interface interactive complète avec :
 
 - 📊 Dashboard avec statistiques en temps réel
 - 📥 Import & synchronisation (XMLTV, SQL, images)
@@ -35,20 +41,7 @@ La commande `php artisan menu` lance une interface interactive complète avec :
 - 📊 Statistiques détaillées par chaîne
 - 💻 Outils développement (Tinker, routes, tests)
 
-![Menu Artisan Demo](./artisan-menu-demo.gif)
-
 Plus d'infos : [Backend README](./backend/README.md) | [Development Guide](./DEVELOPMENT.md)
-
-#### 🎬 Enregistrement Asciinema
-
-[![asciicast](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH.svg)](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)
-
-**[▶️ Voir la démo interactive complète](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
-
-Pour voir localement :
-```bash
-asciinema play artisan-menu-demo.cast
-```
 
 ## Structure du projet
 
