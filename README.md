@@ -35,7 +35,20 @@ La commande `php artisan menu` lance une interface interactive complète avec :
 - 📊 Statistiques détaillées par chaîne
 - 💻 Outils développement (Tinker, routes, tests)
 
+![Menu Artisan Demo](./artisan-menu-demo.gif)
+
 Plus d'infos : [MENU_COMMAND.md](./backend/MENU_COMMAND.md)
+
+#### 🎬 Enregistrement Asciinema
+
+[![asciicast](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH.svg)](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)
+
+**[▶️ Voir la démo interactive complète](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
+
+Pour voir localement :
+```bash
+asciinema play artisan-menu-demo.cast
+```
 
 ## main files
 
