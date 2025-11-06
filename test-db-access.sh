@@ -1,7 +1,7 @@
 #!/bin/bash
 # Quick Test - Production DB Access
 
-DB_HOST="127.0.0.1"
+DB_HOST="localhost"
 DB_USER="yaquoicesoir"
 DB_PASS="REDACTED_TVDB_PASSWORD"
 DB_NAME="yaquoicesoir"
@@ -11,16 +11,16 @@ echo "======================================"
 echo ""
 
 # Test 1: Can we reach MySQL?
-echo "1️⃣  Testing MySQL Connection..."
+echo "1️⃣  Testing MySQL Connection (localhost)..."
 mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1 as connection_ok;" 2>&1
 
 if [ $? -eq 0 ]; then
-    echo "✅ MySQL accessible"
+    echo "✅ MySQL accessible via localhost"
 else
     echo "❌ MySQL NOT accessible"
     echo "   Troubleshoot:"
     echo "   - Is MySQL running? sudo systemctl status mysql"
-    echo "   - Can you login? mysql -h 127.0.0.1 -u root -p"
+    echo "   - Try login as root: mysql -h localhost -u root -p"
     exit 1
 fi
 

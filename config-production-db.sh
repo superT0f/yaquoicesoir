@@ -1,6 +1,5 @@
 #!/bin/bash
 # Production Database Configuration Test & Fix
-# Usage: bash config-production-db.sh
 
 set -e
 
@@ -9,18 +8,17 @@ echo "============================================"
 echo ""
 
 # Configuration
-DB_HOST="127.0.0.1"
+DB_HOST="localhost"
 DB_PORT="3306"
 DB_NAME="yaquoicesoir"
 DB_USER="yaquoicesoir"
 DB_PASS="REDACTED_TVDB_PASSWORD"
 
 PRODUCTION_PATH="./production/backend"
-ENV_FILE="$PRODUCTION_PATH/.env"
 LARAVEL_ENV_FILE="$PRODUCTION_PATH/.env"
 
 echo "📋 Configuration trouvée:"
-echo "  DB_HOST: $DB_HOST"
+echo "  DB_HOST: $DB_HOST (Socket Unix - Plus rapide!)"
 echo "  DB_PORT: $DB_PORT"
 echo "  DB_NAME: $DB_NAME"
 echo "  DB_USER: $DB_USER"
@@ -39,14 +37,14 @@ fi
 echo ""
 echo "2️⃣  Test de connexion MySQL..."
 if command -v mysql &> /dev/null; then
-    if mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1;" &>/dev/null; then
-        echo "✅ Connexion MySQL réussie!"
+    if mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" -e "SELECT 1;" &>/dev/null 2>&1; then
+        echo "✅ Connexion MySQL réussie! (localhost - Socket Unix)"
     else
         echo "❌ Connexion MySQL échouée!"
         echo "   Vérifiez:"
         echo "   - MySQL est actif: sudo systemctl status mysql"
         echo "   - Credentials corrects"
-        echo "   - Host accessible: $DB_HOST:$DB_PORT"
+        exit 1
     fi
 else
     echo "⚠️  MySQL client non trouvé"
@@ -70,7 +68,7 @@ LOG_DEPRECATIONS_CHANNEL=null
 LOG_LEVEL=error
 
 DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
+DB_HOST=localhost
 DB_PORT=3306
 DB_DATABASE=yaquoicesoir
 DB_USERNAME=yaquoicesoir
@@ -89,15 +87,15 @@ MAIL_FROM_NAME="YaQuoiCeSoir"
 
 VITE_ASSET_URL=
 ENVFILE
-    echo "✅ Fichier .env créé"
+    echo "✅ Fichier .env créé avec DB_HOST=localhost"
 else
     echo "📝 Mise à jour du fichier .env existant..."
     # Update or add DB credentials
-    sed -i "s/^DB_HOST=.*/DB_HOST=$DB_HOST/" "$LARAVEL_ENV_FILE" || echo "DB_HOST=$DB_HOST" >> "$LARAVEL_ENV_FILE"
-    sed -i "s/^DB_DATABASE=.*/DB_DATABASE=$DB_NAME/" "$LARAVEL_ENV_FILE" || echo "DB_DATABASE=$DB_NAME" >> "$LARAVEL_ENV_FILE"
-    sed -i "s/^DB_USERNAME=.*/DB_USERNAME=$DB_USER/" "$LARAVEL_ENV_FILE" || echo "DB_USERNAME=$DB_USER" >> "$LARAVEL_ENV_FILE"
-    sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$DB_PASS/" "$LARAVEL_ENV_FILE" || echo "DB_PASSWORD=$DB_PASS" >> "$LARAVEL_ENV_FILE"
-    echo "✅ Fichier .env mis à jour"
+    grep -q "^DB_HOST=" "$LARAVEL_ENV_FILE" && sed -i "s/^DB_HOST=.*/DB_HOST=$DB_HOST/" "$LARAVEL_ENV_FILE" || echo "DB_HOST=$DB_HOST" >> "$LARAVEL_ENV_FILE"
+    grep -q "^DB_DATABASE=" "$LARAVEL_ENV_FILE" && sed -i "s/^DB_DATABASE=.*/DB_DATABASE=$DB_NAME/" "$LARAVEL_ENV_FILE" || echo "DB_DATABASE=$DB_NAME" >> "$LARAVEL_ENV_FILE"
+    grep -q "^DB_USERNAME=" "$LARAVEL_ENV_FILE" && sed -i "s/^DB_USERNAME=.*/DB_USERNAME=$DB_USER/" "$LARAVEL_ENV_FILE" || echo "DB_USERNAME=$DB_USER" >> "$LARAVEL_ENV_FILE"
+    grep -q "^DB_PASSWORD=" "$LARAVEL_ENV_FILE" && sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$DB_PASS/" "$LARAVEL_ENV_FILE" || echo "DB_PASSWORD=$DB_PASS" >> "$LARAVEL_ENV_FILE"
+    echo "✅ Fichier .env mis à jour avec DB_HOST=localhost"
 fi
 
 # Test 4: Check Laravel can connect
@@ -142,4 +140,3 @@ echo ""
 echo "📚 Prochaines étapes:"
 echo "1. Vérifier les logs: tail -f $PRODUCTION_PATH/storage/logs/laravel.log"
 echo "2. Tester l'API: curl $TEST_URL"
-echo "3. Importer les données TV si nécessaire"
