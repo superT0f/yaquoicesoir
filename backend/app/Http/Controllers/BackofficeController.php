@@ -28,6 +28,9 @@ class BackofficeController extends Controller
      */
     public function executeCommand($command)
     {
+        // Clean .env if corrupted
+        $this->cleanEnvIfNeeded();
+
         $allowedCommands = [
             'tv:update' => 'Update TV data',
             'xmltv:import' => 'Import XMLTV data',
@@ -220,5 +223,33 @@ class BackofficeController extends Controller
         $bytes /= (1 << (10 * $pow));
 
         return round($bytes, $precision) . ' ' . $units[$pow];
+    }
+
+    /**
+     * Clean .env file if corrupted with <current_datetime> tags
+     */
+    private function cleanEnvIfNeeded()
+    {
+        $envFile = base_path('.env');
+        if (!file_exists($envFile)) {
+            return;
+        }
+
+        $content = file_get_contents($envFile);
+
+        // Check if corrupted
+        if (strpos($content, '<current_datetime>') === false &&
+            strpos($content, '<') === false) {
+            return; // Not corrupted
+        }
+
+        // Remove corruption
+        $content = preg_replace('/<current_datetime>.*?<\/current_datetime>/s', '', $content);
+        $content = preg_replace('/<[^>]+>/s', '', $content);
+        $content = preg_replace('/\n\n+/', "\n", $content);
+        $content = trim($content);
+
+        // Write back
+        @file_put_contents($envFile, $content . "\n");
     }
 }
