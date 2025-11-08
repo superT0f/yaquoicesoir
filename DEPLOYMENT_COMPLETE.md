@@ -10,11 +10,11 @@
 - **Result**: GitLab Pages will now build successfully
 
 ### 2. ✅ Backoffice 404 Error (FIXED)
-**Problem**: `/api/backoffice/` returning 404 error
+**Problem**: `/backoffice/` returning 404 error
 - **Cause**: Apache `.htaccess` routing wasn't properly forwarding `/api/*` requests to Laravel's `index.php`
 - **Solution**: Updated `config/.htaccess.production` with proper rewrite rules
 - **Commit**: 86cacae
-- **Result**: Routes now properly forward to Laravel, backoffice accessible at `/api/backoffice/`
+- **Result**: Routes now properly forward to Laravel, backoffice accessible at `/backoffice/`
 
 ### 3. ✅ Production .env Configuration (FIXED)
 **Problem**: Missing or incomplete `.env.production` template causing corruption
@@ -83,7 +83,7 @@ bash fixdb/FINAL_DEPLOY.sh   # Complete deployment
 ```apache
 RewriteRule ^api/(.*)$ api/public/$1 [L,QSA]
 ```
-This created: `/api/backoffice` → `api/public/backoffice` (incorrect path for rewrite)
+This created: `/backoffice` → `api/public/backoffice` (incorrect path for rewrite)
 
 **After**:
 ```apache
@@ -91,7 +91,7 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^api/(.*)$ api/public/index.php [L,QSA]
 ```
-This correctly routes: `/api/backoffice` → `api/public/index.php` (Laravel handles routing)
+This correctly routes: `/backoffice` → `api/public/index.php` (Laravel handles routing)
 
 ### .env.production Template
 Added all required variables:
@@ -108,12 +108,12 @@ Removed unused dependency that was only available in bundled GitHub Pages gem. S
 ## 📊 Testing Checklist
 
 - [ ] GitLab Pages builds successfully (check CI/CD pipeline)
-- [ ] `/api/backoffice/` returns login page (not 404)
+- [ ] `/backoffice/` returns login page (not 404)
 - [ ] Backoffice password: `DansTonCulMaPoule!`
 - [ ] Routes accessible:
-  - [ ] `https://yaquoicesoir.prigent.site/api/backoffice/`
-  - [ ] `https://yaquoicesoir.prigent.site/api/backoffice/command/xmltv:import`
-  - [ ] `https://yaquoicesoir.prigent.site/api/backoffice/command/tv:update`
+  - [ ] `https://yaquoicesoir.prigent.site/backoffice/`
+  - [ ] `https://yaquoicesoir.prigent.site/backoffice/command/xmltv:import`
+  - [ ] `https://yaquoicesoir.prigent.site/backoffice/command/tv:update`
 - [ ] No parser errors in logs: `tail production/api/storage/logs/laravel.log`
 - [ ] Routes cache updated: `php artisan route:cache` (on production)
 
@@ -141,7 +141,7 @@ This should be:
 2. ⏳ Wait for GitLab CI to pass with new Gemfile
 3. ⏳ Deploy to production using Makefile commands
 4. ⏳ Run final deployment script in production
-5. ⏳ Test backoffice at `/api/backoffice/`
+5. ⏳ Test backoffice at `/backoffice/`
 
 ### Short Term (This Week)
 1. Test all backoffice commands:

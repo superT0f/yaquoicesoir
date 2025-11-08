@@ -74,7 +74,7 @@ sudo systemctl restart php-fpm
 
 Ouvrir dans un navigateur :
 ```
-https://yaquoicesoir.prigent.site/api/backoffice/
+https://yaquoicesoir.prigent.site/backoffice/
 ```
 
 > **⚠️ Important**: L'URL **DOIT** contenir `/api/`
@@ -86,15 +86,15 @@ https://yaquoicesoir.prigent.site/api/backoffice/
 tail -f storage/logs/laravel.log
 
 # Tester l'API (GET login form)
-curl https://yaquoicesoir.prigent.site/api/backoffice/login
+curl https://yaquoicesoir.prigent.site/backoffice/login
 
 # Tester authentication
-curl -X POST https://yaquoicesoir.prigent.site/api/backoffice/authenticate \
+curl -X POST https://yaquoicesoir.prigent.site/backoffice/authenticate \
   -H "Content-Type: application/json" \
   -d '{"password":"admin"}'
 
 # Tester une commande (nécessite session valide)
-curl -X POST https://yaquoicesoir.prigent.site/api/backoffice/command/db:show \
+curl -X POST https://yaquoicesoir.prigent.site/backoffice/command/db:show \
   -H "Content-Type: application/json" \
   -d '{}' \
   -b "PHPSESSID=your_session_id"
@@ -102,7 +102,7 @@ curl -X POST https://yaquoicesoir.prigent.site/api/backoffice/command/db:show \
 
 ## Troubleshooting
 
-### Erreur 404 sur /api/backoffice
+### Erreur 404 sur /backoffice
 
 ```bash
 # Routes pas recachées
@@ -166,7 +166,7 @@ EOF
 - [ ] Config recachée
 - [ ] Routes recachées
 - [ ] Permissions correctes
-- [ ] Page `/api/backoffice/` accessible
+- [ ] Page `/backoffice/` accessible
 - [ ] Login form affiche
 - [ ] Authentification fonctionne
 - [ ] Boutons fonctionnent
@@ -187,12 +187,12 @@ php artisan route:cache && \
 sudo systemctl restart php-fpm
 
 # Vérifier
-curl -s https://yaquoicesoir.prigent.site/api/backoffice/login | head -20
+curl -s https://yaquoicesoir.prigent.site/backoffice/login | head -20
 ```
 
 ## 🎯 Accès au Backoffice
 
-1. **URL**: `https://yaquoicesoir.prigent.site/api/backoffice/`
+1. **URL**: `https://yaquoicesoir.prigent.site/backoffice/`
 2. **Se connecter** avec le mot de passe (env var `BACKOFFICE_PASSWORD`)
 3. **Commandes disponibles**:
    - `tv:update` - Mettre à jour les programmes TV
@@ -206,7 +206,7 @@ curl -s https://yaquoicesoir.prigent.site/api/backoffice/login | head -20
 
 - **Production sans Git** - Déployer manuellement via `/production/` ou scripts
 - **Backoffice password** - Doit être défini dans `.env`
-- **Routes correctes** - Toujours `/api/backoffice/` (pas `/backoffice/`)
+- **Routes correctes** - Toujours `/backoffice/` (pas `/backoffice/`)
 - **Permissions** - www-data doit avoir accès à storage/
 
 ## 📚 Documentation complète

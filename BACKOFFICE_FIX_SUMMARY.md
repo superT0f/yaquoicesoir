@@ -7,7 +7,7 @@
 
 **Solution:**
 - Moved backoffice routes from `routes/web.php` to `routes/api.php`
-- Now accessible via `/api/backoffice/` (correct URL)
+- Now accessible via `/backoffice/` (correct URL)
 - Previously tried to access via `/backoffice` (incorrect)
 
 ### 2. ❌ Middleware Not Handling API Requests
@@ -31,7 +31,7 @@
 
 ### `/backend/routes/api.php`
 - ✅ Added backoffice route group with prefix
-- ✅ All routes now under `/api/backoffice/`
+- ✅ All routes now under `/backoffice/`
 - ✅ Public routes: login, authenticate
 - ✅ Protected routes: dashboard, command, images, logout
 
@@ -52,24 +52,24 @@
   - Routes (api.php + web.php)
   - Bootstrap config
   - Documentation
-- ✅ Updated `backoffice-test` to use `/api/backoffice/`
+- ✅ Updated `backoffice-test` to use `/backoffice/`
 
 ## URLs Reference
 
 ### Local Development
 ```
-GET  http://localhost:8000/api/backoffice/
-POST http://localhost:8000/api/backoffice/authenticate
-GET  http://localhost:8000/api/backoffice/dashboard
-POST http://localhost:8000/api/backoffice/command/{command}
+GET  http://localhost:8000/backoffice/
+POST http://localhost:8000/backoffice/authenticate
+GET  http://localhost:8000/backoffice/dashboard
+POST http://localhost:8000/backoffice/command/{command}
 ```
 
 ### Production
 ```
-GET  https://yaquoicesoir.prigent.site/api/backoffice/
-POST https://yaquoicesoir.prigent.site/api/backoffice/authenticate
-GET  https://yaquoicesoir.prigent.site/api/backoffice/dashboard
-POST https://yaquoicesoir.prigent.site/api/backoffice/command/tv:update
+GET  https://yaquoicesoir.prigent.site/backoffice/
+POST https://yaquoicesoir.prigent.site/backoffice/authenticate
+GET  https://yaquoicesoir.prigent.site/backoffice/dashboard
+POST https://yaquoicesoir.prigent.site/backoffice/command/tv:update
 ```
 
 ## Deployment Instructions
@@ -104,14 +104,14 @@ sudo systemctl restart php-fpm
 ### 3. Test
 ```bash
 # Test login form
-curl https://yaquoicesoir.prigent.site/api/backoffice/
+curl https://yaquoicesoir.prigent.site/backoffice/
 
 # Test authentication
-curl -X POST https://yaquoicesoir.prigent.site/api/backoffice/authenticate \
+curl -X POST https://yaquoicesoir.prigent.site/backoffice/authenticate \
   -d "password=DansTonCulMaPoule!"
 
 # Test in browser
-https://yaquoicesoir.prigent.site/api/backoffice/
+https://yaquoicesoir.prigent.site/backoffice/
 ```
 
 ## Route Structure
@@ -130,7 +130,7 @@ https://yaquoicesoir.prigent.site/api/backoffice/
 
 ## Testing Checklist
 
-- [ ] ✅ Backoffice login form loads at `/api/backoffice/`
+- [ ] ✅ Backoffice login form loads at `/backoffice/`
 - [ ] ✅ Authentication works (password validation)
 - [ ] ✅ Dashboard displays after auth
 - [ ] ✅ Command execution buttons work

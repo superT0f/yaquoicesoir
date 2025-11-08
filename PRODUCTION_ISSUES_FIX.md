@@ -8,7 +8,7 @@
 **Status**: ✅ Fixed in commit 86cacae
 
 ### ✅ FIXED - Backoffice 404 Error  
-**Error**: `/api/backoffice/` returns 404
+**Error**: `/backoffice/` returns 404
 **Root Cause**: .htaccess routing wasn't correctly forwarding `/api/*` requests to Laravel
 **Fix**: Updated `config/.htaccess.production` to properly route API requests
 **Status**: ✅ Fixed in commit 86cacae
@@ -78,7 +78,7 @@ php artisan view:cache
 php artisan route:list | grep backoffice
 
 # 5. Test in browser
-curl https://yaquoicesoir.prigent.site/api/backoffice/
+curl https://yaquoicesoir.prigent.site/backoffice/
 ```
 
 ---
@@ -87,8 +87,8 @@ curl https://yaquoicesoir.prigent.site/api/backoffice/
 
 ### Test URLs
 ```
-https://yaquoicesoir.prigent.site/api/backoffice/        # Login page (empty form)
-https://yaquoicesoir.prigent.site/api/backoffice/command/xmltv:import  # Command route
+https://yaquoicesoir.prigent.site/backoffice/        # Login page (empty form)
+https://yaquoicesoir.prigent.site/backoffice/command/xmltv:import  # Command route
 ```
 
 ### Login Credentials
@@ -96,7 +96,7 @@ Default password: `DansTonCulMaPoule!` (from .env `BACKOFFICE_PASSWORD`)
 
 ### Common Issues & Fixes
 
-#### Issue: Still getting 404 on /api/backoffice/
+#### Issue: Still getting 404 on /backoffice/
 1. Check .htaccess is deployed: `cat production/.htaccess | head -10`
 2. Check Laravel routes: `php artisan route:list | grep backoffice`
 3. Check PHP-FPM is running: `systemctl status php-fpm`
