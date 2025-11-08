@@ -1,5 +1,6 @@
 .PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
 .PHONY: bump bump-patch bump-minor bump-major menu prod-logs-clear prod-logs-view prod-fix-db
+.PHONY: backoffice-deploy backoffice-verify backoffice-test prod-deploy-backoffice
 # Colors for better output
 YELLOW=\033[1;33m
 GREEN=\033[1;32m
@@ -516,6 +517,91 @@ generate-config:
 	print(f'✅ Generated config with {len(channel_ids)} channels')\n\
 	"
 
+# ============================================
+# 🎛️  BACKOFFICE DEPLOYMENT TARGETS
+# ============================================
+
+backoffice-verify:
+	@echo "$(BLUE)🔍 Vérification des fichiers backoffice...$(NC)"
+	@echo ""
+	@if [ -f "backend/app/Http/Controllers/BackofficeController.php" ]; then \
+		echo "$(GREEN)✓ BackofficeController.php$(NC)"; \
+	else \
+		echo "$(RED)✗ BackofficeController.php manquant$(NC)"; \
+	fi
+	@if [ -f "backend/resources/views/backoffice/index.blade.php" ]; then \
+		echo "$(GREEN)✓ index.blade.php$(NC)"; \
+	else \
+		echo "$(RED)✗ index.blade.php manquant$(NC)"; \
+	fi
+	@if grep -q "backoffice" backend/routes/web.php; then \
+		echo "$(GREEN)✓ Routes configurées$(NC)"; \
+	else \
+		echo "$(RED)✗ Routes non configurées$(NC)"; \
+	fi
+	@if [ -f "DEPLOY_BACKOFFICE.md" ]; then \
+		echo "$(GREEN)✓ Documentation DEPLOY_BACKOFFICE.md$(NC)"; \
+	else \
+		echo "$(RED)✗ Documentation manquante$(NC)"; \
+	fi
+	@if [ -f "backend/BACKOFFICE.md" ]; then \
+		echo "$(GREEN)✓ Documentation BACKOFFICE.md$(NC)"; \
+	else \
+		echo "$(RED)✗ Documentation manquante$(NC)"; \
+	fi
+	@echo ""
+	@echo "$(BLUE)Fichiers OK pour le déploiement!$(NC)"
+
+backoffice-test:
+	@echo "$(BLUE)🧪 Test du backoffice en production...$(NC)"
+	@echo ""
+	@echo "URL à tester dans le navigateur:"
+	@echo "  $(YELLOW)https://yaquoicesoir.prigent.site/backoffice$(NC)"
+	@echo ""
+	@echo "Commandes de test (après déploiement):"
+	@echo "  $(YELLOW)curl https://yaquoicesoir.prigent.site/backoffice | head -20$(NC)"
+	@echo ""
+	@echo "Si page vierge, vérifier les logs:"
+	@echo "  $(YELLOW)tail -50 production/api/storage/logs/laravel.log$(NC)"
+
+prod-deploy-backoffice:
+	@echo "$(BLUE)🚀 Déploiement du backoffice en production...$(NC)"
+	@echo ""
+	@echo "Étapes de déploiement:"
+	@echo ""
+	@echo "1️⃣  $(YELLOW)Pull le code en production:$(NC)"
+	@echo "   cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs"
+	@echo "   git pull origin main"
+	@echo ""
+	@echo "2️⃣  $(YELLOW)Vérifier les fichiers:$(NC)"
+	@echo "   cd api && ls -la app/Http/Controllers/BackofficeController.php"
+	@echo ""
+	@echo "3️⃣  $(YELLOW)Vider les caches Laravel:$(NC)"
+	@echo "   php artisan cache:clear"
+	@echo "   php artisan config:clear"
+	@echo "   php artisan view:clear"
+	@echo ""
+	@echo "4️⃣  $(YELLOW)Recacher la configuration:$(NC)"
+	@echo "   php artisan config:cache"
+	@echo "   php artisan route:cache"
+	@echo "   php artisan view:cache"
+	@echo ""
+	@echo "5️⃣  $(YELLOW)Redémarrer PHP-FPM:$(NC)"
+	@echo "   sudo systemctl restart php-fpm"
+	@echo ""
+	@echo "6️⃣  $(YELLOW)Tester:$(NC)"
+	@echo "   https://yaquoicesoir.prigent.site/backoffice"
+	@echo ""
+	@echo "$(GREEN)✅ Commande rapide (copier-coller):$(NC)"
+	@echo ""
+	@echo "   cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/api && \\"
+	@echo "   php artisan cache:clear && \\"
+	@echo "   php artisan config:clear && \\"
+	@echo "   php artisan config:cache && \\"
+	@echo "   php artisan route:cache && \\"
+	@echo "   sudo systemctl restart php-fpm"
+	@echo ""
+
 help:
 	@echo "$(BLUE)📖 Commandes disponibles:$(NC)"
 	@echo "  $(YELLOW)make setup$(NC)     		- Configure l'environnement"
@@ -558,6 +644,11 @@ help:
 	@echo "  $(YELLOW)make prod-logs-view$(NC)     	- View production logs"
 	@echo "  $(YELLOW)make prod-logs-clear$(NC)     	- Clear production logs"
 	@echo "  $(YELLOW)make prod-fix-db$(NC)     		- Fix production MySQL connection"
+	@echo ""
+	@echo "$(BLUE)🎛️  Backoffice (Production Web UI):$(NC)"
+	@echo "  $(YELLOW)make backoffice-verify$(NC)		- Verify backoffice files (local)"
+	@echo "  $(YELLOW)make backoffice-test$(NC)		- Test backoffice in production"
+	@echo "  $(YELLOW)make prod-deploy-backoffice$(NC)	- Deploy backoffice to production"
 	@echo ""
 	@echo "$(BLUE)📱 Commandes Flutter:$(NC)"
 	@echo "  $(YELLOW)make flutter-setup$(NC)     	- Installe les dépendances Flutter"
