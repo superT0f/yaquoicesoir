@@ -1,6 +1,6 @@
 .PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
 .PHONY: bump bump-patch bump-minor bump-major menu prod-logs-clear prod-logs-view prod-fix-db
-.PHONY: backoffice-deploy backoffice-verify backoffice-test prod-deploy-backoffice
+.PHONY: backoffice-deploy backoffice-verify backoffice-test prod-deploy-backoffice push-backoffice
 # Colors for better output
 YELLOW=\033[1;33m
 GREEN=\033[1;32m
@@ -144,6 +144,11 @@ push: check-prod-link
 		./backend/ ./production/api/ \
 		&& echo "$(GREEN)✓ Backend Laravel déployé vers production/api/$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement backend$(NC)" && exit 1)
+	@echo "$(YELLOW)⬆️  Pushing fixdb scripts...$(NC)"
+	@mkdir -p ./production/fixdb
+	@time rsync -avz --no-owner --no-group ./production/fixdb/ ./production/fixdb/ 2>/dev/null || true
+	@cp -r ./production/fixdb/ ./production/fixdb/ 2>/dev/null || echo "$(YELLOW)⚠️  fixdb directory copy$(NC)"
+	@echo "$(GREEN)✓ Scripts fixdb déployés$(NC)"
 
 deploy-post:
 	@echo "$(BLUE)🔧 Configuration post-déploiement...$(NC)"
@@ -552,6 +557,36 @@ backoffice-verify:
 	@echo ""
 	@echo "$(BLUE)Fichiers OK pour le déploiement!$(NC)"
 
+push-backoffice: check-prod-link
+	@echo "$(YELLOW)🎛️  Pushing backoffice files to production...$(NC)"
+	@echo ""
+	@echo "$(BLUE)1️⃣  Controller...$(NC)"
+	@mkdir -p ./production/api/app/Http/Controllers
+	@cp backend/app/Http/Controllers/BackofficeController.php ./production/api/app/Http/Controllers/
+	@echo "$(GREEN)✓ BackofficeController.php$(NC)"
+	@echo ""
+	@echo "$(BLUE)2️⃣  Views...$(NC)"
+	@mkdir -p ./production/api/resources/views/backoffice
+	@cp backend/resources/views/backoffice/index.blade.php ./production/api/resources/views/backoffice/
+	@echo "$(GREEN)✓ index.blade.php$(NC)"
+	@echo ""
+	@echo "$(BLUE)3️⃣  Routes...$(NC)"
+	@cp backend/routes/web.php ./production/api/routes/
+	@echo "$(GREEN)✓ web.php$(NC)"
+	@echo ""
+	@echo "$(BLUE)4️⃣  Documentation...$(NC)"
+	@cp DEPLOY_BACKOFFICE.md ./production/
+	@cp backend/BACKOFFICE.md ./production/api/
+	@echo "$(GREEN)✓ Documentation$(NC)"
+	@echo ""
+	@echo "$(BLUE)5️⃣  Emergency scripts...$(NC)"
+	@mkdir -p ./production/fixdb
+	@cp production/fixdb/*.sh ./production/fixdb/ 2>/dev/null || true
+	@cp production/fixdb/README.md ./production/fixdb/ 2>/dev/null || true
+	@echo "$(GREEN)✓ Scripts fixdb$(NC)"
+	@echo ""
+	@echo "$(GREEN)✅ Backoffice files deployed to production!$(NC)"
+
 backoffice-test:
 	@echo "$(BLUE)🧪 Test du backoffice en production...$(NC)"
 	@echo ""
@@ -569,27 +604,29 @@ prod-deploy-backoffice:
 	@echo ""
 	@echo "Étapes de déploiement:"
 	@echo ""
-	@echo "1️⃣  $(YELLOW)Pull le code en production:$(NC)"
+	@echo "1️⃣  $(YELLOW)Vérifier les fichiers en local:$(NC)"
+	@echo "   make backoffice-verify"
+	@echo ""
+	@echo "2️⃣  $(YELLOW)Déployer les fichiers:$(NC)"
+	@echo "   make push-backoffice"
+	@echo ""
+	@echo "3️⃣  $(YELLOW)En production, pull le code:$(NC)"
 	@echo "   cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs"
-	@echo "   git pull origin main"
+	@echo "   git init"
+	@echo "   git remote add origin https://gitlab.com/SuperT0f/yaquoicesoir.git"
+	@echo "   git fetch origin main"
+	@echo "   git checkout -b main --track origin/main"
 	@echo ""
-	@echo "2️⃣  $(YELLOW)Vérifier les fichiers:$(NC)"
-	@echo "   cd api && ls -la app/Http/Controllers/BackofficeController.php"
+	@echo "4️⃣  $(YELLOW)Vider les caches Laravel:$(NC)"
+	@echo "   cd api && php artisan cache:clear && php artisan config:clear"
 	@echo ""
-	@echo "3️⃣  $(YELLOW)Vider les caches Laravel:$(NC)"
-	@echo "   php artisan cache:clear"
-	@echo "   php artisan config:clear"
-	@echo "   php artisan view:clear"
+	@echo "5️⃣  $(YELLOW)Recacher la configuration:$(NC)"
+	@echo "   php artisan config:cache && php artisan route:cache"
 	@echo ""
-	@echo "4️⃣  $(YELLOW)Recacher la configuration:$(NC)"
-	@echo "   php artisan config:cache"
-	@echo "   php artisan route:cache"
-	@echo "   php artisan view:cache"
-	@echo ""
-	@echo "5️⃣  $(YELLOW)Redémarrer PHP-FPM:$(NC)"
+	@echo "6️⃣  $(YELLOW)Redémarrer PHP-FPM:$(NC)"
 	@echo "   sudo systemctl restart php-fpm"
 	@echo ""
-	@echo "6️⃣  $(YELLOW)Tester:$(NC)"
+	@echo "7️⃣  $(YELLOW)Tester:$(NC)"
 	@echo "   https://yaquoicesoir.prigent.site/backoffice"
 	@echo ""
 	@echo "$(GREEN)✅ Commande rapide (copier-coller):$(NC)"
