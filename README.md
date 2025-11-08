@@ -1,75 +1,199 @@
-# yaquoicesoir
+# yaquoicesoir 📺
 
-French tv website to answer this question : **C'est quoi ce soir à la TV ?** 📺
+French TV guide answering: **C'est quoi ce soir à la TV ?**
 
-## 🎬 Demo Interactive - Menu Artisan
+## 🎬 Interactive Demo - Artisan Menu
 
 <asciinema-player src="./artisan-menu-complete.cast" cols="140" rows="35" preload="true" autoplay="true"></asciinema-player>
 
 **[View full demo on asciinema →](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
 
-## Screenshots
+---
 
-![android](./screenshots/2025-10-07-android.png)
+## 🚀 Quick Start
 
-![linux](./screenshots/2025-10-07-program-detail.png)
-
-## Getting started
-
-### 🚀 Quick Start
+### Interactive Menu (Recommended)
 
 ```bash
-# Menu interactif (recommandé)
+# Launch interactive menu
 make menu
-# ou
+# or
 cd backend && php artisan app:interactive-menu
 
-# Aide Makefile
+# Get help
 make help
 ```
 
-### 📺 Menu Interactif
+### 📺 Interactive Menu Features
 
-La commande `make menu` lance une interface interactive complète avec :
+The `make menu` command launches a complete interactive interface with:
 
-- 📊 Dashboard avec statistiques en temps réel
-- 📥 Import & synchronisation (XMLTV, SQL, images)
-- 📤 Export & déploiement (SQL, production, Adminer)
-- 🔧 Maintenance & nettoyage (cache, optimisation)
-- 📊 Statistiques détaillées par chaîne
-- 💻 Outils développement (Tinker, routes, tests)
+- 📊 **Dashboard** - Real-time statistics
+- 📥 **Import & Sync** - XMLTV, SQL, images
+- 📤 **Export & Deploy** - SQL, production, Adminer
+- 🔧 **Maintenance** - Cache, optimization, cleanup
+- 📊 **Channel Stats** - Detailed per-channel analysis
+- 💻 **Dev Tools** - Tinker, routes, tests
 
-Plus d'infos : [Backend README](./backend/README.md) | [Development Guide](./DEVELOPMENT.md)
+---
 
-## Structure du projet
+## 📸 Screenshots
+
+![android](./screenshots/2025-10-07-android.png)
+
+![program-detail](./screenshots/2025-10-07-program-detail.png)
+
+---
+
+## 📂 Project Structure
 
 ```
 .
-├── backend/           # Laravel API
-│   ├── app/          # Application code
-│   ├── database/     # Migrations & seeders
-│   ├── routes/       # API routes
-│   └── public/       # Entry point
-├── frontend/          # Flutter app
-│   ├── lib/          # Dart code
-│   └── assets/       # Images & resources
-├── data/              # XMLTV source files
-├── scripts/           # Import & processing scripts
-│   └── xml_to_sql.py
-├── production/        # Production mount point
-├── Makefile           # Build & deploy commands
-└── README.md          # This file
+├── backend/               # Laravel API
+│   ├── app/              # Application code
+│   ├── database/         # Migrations & seeders
+│   ├── routes/           # API & web routes
+│   ├── public/           # Entry point
+│   └── README.md         # Backend documentation
+├── frontend/              # Flutter app
+│   ├── lib/              # Dart code
+│   ├── assets/           # Images & resources
+│   └── README.md         # Frontend documentation
+├── data/                  # XMLTV source files
+├── scripts/               # Import & processing
+│   └── xml_to_sql.py     # XMLTV to database
+├── production/            # Production mount point
+├── channel_logos/         # TV channel logos
+├── docs/                  # Documentation
+├── Makefile               # Build & deploy commands
+└── README.md              # This file
 ```
 
-## Documentation
+---
 
-- 📱 **[Frontend (Flutter)](./frontend/README.md)** - Application mobile/web/desktop
-- 🔧 **[Backend (Laravel)](./backend/README.md)** - API REST et documentation
-- 💻 **[Development Guide](./DEVELOPMENT.md)** - Guide de développement
-- 🎬 **[Demo & Screenshots](./DEMO.md)** - Démonstrations et captures
+## 📚 Documentation
 
-## License
-GPL V3, @see [LICENSE](./LICENSE)
+- **[Backend (Laravel)](./backend/README.md)** - API REST & full documentation
+- **[Frontend (Flutter)](./frontend/README.md)** - Mobile/web/desktop app
+- **[Development Guide](./DEVELOPMENT.md)** - Development setup & workflow
+- **[Demo & Details](./DEMO.md)** - Screenshots & detailed features
+- **[Database Config](./DB_CONFIG.md)** - Database setup guide
+- **[Production Deployment](./PRODUCTION_SETUP.md)** - Production deployment
+- **[Backoffice Deployment](./DEPLOY_BACKOFFICE.md)** - Backoffice setup
 
-## Project status
-POC
+---
+
+## 🔧 Development
+
+### Setup
+
+```bash
+# Backend setup
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+
+# Frontend setup (optional)
+cd frontend
+flutter pub get
+```
+
+### Database
+
+See [DB_CONFIG.md](./DB_CONFIG.md) for MySQL setup and migrations.
+
+### Run Services
+
+```bash
+# Backend API server
+cd backend
+php artisan serve
+
+# Frontend dev server (if using web)
+cd frontend
+flutter web
+```
+
+---
+
+## 📦 Deployment
+
+### Production
+
+```bash
+# See production docs
+make deploy-prod
+
+# Quick start in production
+make prod-quickstart
+```
+
+### GitLab Pages
+
+Documentation site is auto-deployed via GitLab CI/CD. See `.gitlab-ci.yml`.
+
+---
+
+## 📋 Available Commands
+
+```bash
+make help              # Show all available commands
+make menu              # Interactive menu
+make build             # Build all services
+make test              # Run tests
+make clean             # Clean build artifacts
+make deploy-prod       # Deploy to production
+make prod-quickstart   # Quick start in production
+```
+
+---
+
+## 🐛 Troubleshooting
+
+### Database Connection Issues
+
+- Check `DB_HOST` in `.env` - use `localhost` instead of `127.0.0.1` for socket connection
+- Verify MySQL is running: `mysql -u root -p`
+- See [PRODUCTION_MYSQL_FIX.md](./PRODUCTION_MYSQL_FIX.md)
+
+### Cache Issues
+
+```bash
+cd backend
+php artisan cache:clear
+php artisan config:cache
+```
+
+### Image Download Failures
+
+```bash
+cd backend
+php artisan tv:update
+```
+
+---
+
+## 📝 License
+
+GPL V3 - See [LICENSE](./LICENSE)
+
+---
+
+## 📊 Project Status
+
+**POC** (Proof of Concept)
+
+Current focus:
+- ✅ Core TV program aggregation
+- ✅ Interactive CLI menu
+- ✅ Backend API
+- ⚠️ Production backoffice UI
+- 🚧 Enhanced image handling
+
+---
+
+## 🤝 Contributing
+
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for contribution guidelines.
+
