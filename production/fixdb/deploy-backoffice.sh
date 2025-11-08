@@ -93,20 +93,93 @@ if grep -q "Route::get.*backoffice.*BackofficeController" "$PROD_API_PATH/routes
     echo "✅ Backoffice route registered"
 fi
 
+# Step 5b: Clean .env aggressively
+echo ""
+echo "5️⃣ b Cleaning .env (aggressive)..."
+echo "================================"
+
+ENV_FILE="$PROD_API_PATH/.env"
+if [ -f "$ENV_FILE" ]; then
+    # Backup before cleaning
+    cp "$ENV_FILE" "$ENV_FILE.backup.$(date +%s)"
+    echo "✅ Backed up .env"
+    
+    # Remove lines with < or > and keep only KEY=value lines
+    # This fixes the <current_datetime> corruption issue
+    python3 << 'PYEOF'
+import re
+import os
+
+env_file = os.environ.get('ENV_FILE_PATH', '')
+if not env_file or not os.path.exists(env_file):
+    print("⚠️  .env not found, skipping cleanup")
+else:
+    try:
+        with open(env_file, 'r') as f:
+            lines = f.readlines()
+        
+        clean_lines = []
+        for line in lines:
+            line = line.rstrip('\n')
+            # Skip empty lines or lines with < or >
+            if not line or '<' in line or '>' in line:
+                continue
+            # Keep valid KEY=value lines
+            if re.match(r'^[A-Z_][A-Z0-9_]*=', line):
+                clean_lines.append(line)
+        
+        with open(env_file, 'w') as f:
+            for line in clean_lines:
+                f.write(line + '\n')
+        
+        print(f"✅ .env cleaned ({len(clean_lines)} valid lines)")
+    except Exception as e:
+        print(f"⚠️  Error cleaning .env: {e}")
+PYEOF
+    
+    ENV_FILE_PATH="$ENV_FILE" python3 << 'PYEOF'
+import re
+import os
+
+env_file = "/srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/api/.env"
+if os.path.exists(env_file):
+    try:
+        with open(env_file, 'r') as f:
+            lines = f.readlines()
+        
+        clean_lines = []
+        for line in lines:
+            line = line.rstrip('\n')
+            if not line or '<' in line or '>' in line:
+                continue
+            if re.match(r'^[A-Z_][A-Z0-9_]*=', line):
+                clean_lines.append(line)
+        
+        with open(env_file, 'w') as f:
+            for line in clean_lines:
+                f.write(line + '\n')
+        
+        print(f"✅ .env cleaned ({len(clean_lines)} valid lines)")
+    except Exception as e:
+        print(f"⚠️  Error: {e}")
+PYEOF
+fi
+
 # Step 6: Summary
 echo ""
 echo "======================================"
 echo "✅ Deployment Complete!"
 echo ""
 echo "🧪 Test URLs:"
-echo "   Web Interface: https://yaquoicesoir.prigent.site/backoffice"
-echo "   API Check: curl https://yaquoicesoir.prigent.site/backoffice | head -20"
+echo "   Web Interface: https://yaquoicesoir.prigent.site/api/backoffice"
+echo "   API Check: curl https://yaquoicesoir.prigent.site/api/backoffice | head -20"
 echo ""
 echo "📋 If issues, check logs:"
 echo "   tail -50 $PROD_API_PATH/storage/logs/laravel.log"
 echo ""
 echo "🎛️  Backoffice commands available:"
 echo "   - tv:update (Update TV data)"
+echo "   - xmltv:import (Import XMLTV data)"
 echo "   - cache:clear (Clear cache)"
 echo "   - db:show (Database info)"
 echo ""
