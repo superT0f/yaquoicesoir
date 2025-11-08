@@ -1,0 +1,224 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Process;
+use App\Models\Channel;
+use App\Models\Programme;
+
+class BackofficeController extends Controller
+{
+    /**
+     * Display backoffice dashboard
+     */
+    public function index()
+    {
+        $stats = $this->getStats();
+        $commands = $this->getAvailableCommands();
+
+        return view('backoffice.index', [
+            'stats' => $stats,
+            'commands' => $commands,
+        ]);
+    }
+
+    /**
+     * Execute a command via API
+     */
+    public function executeCommand($command)
+    {
+        $allowedCommands = [
+            'tv:update' => 'Update TV data',
+            'xmltv:import' => 'Import XMLTV data',
+            'cache:clear' => 'Clear cache',
+            'config:cache' => 'Cache config',
+            'migrate' => 'Run migrations',
+            'db:show' => 'Show database',
+        ];
+
+        if (!isset($allowedCommands[$command])) {
+            return response()->json(['error' => 'Command not allowed'], 403);
+        }
+
+        try {
+            $output = [];
+            $process = Process::run("cd " . base_path() . " && php artisan {$command} 2>&1");
+            
+            if (!$process->successful()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => $process->errorOutput(),
+                    'output' => $process->output(),
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'command' => $command,
+                'output' => $process->output(),
+                'time' => now()->toDateTimeString(),
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Download images
+     */
+    public function downloadImages()
+    {
+        try {
+            // Clear images
+            $imagesPath = storage_path('app/public/images/progs');
+            if (is_dir($imagesPath)) {
+                $files = glob($imagesPath . '/*');
+                foreach ($files as $file) {
+                    if (is_file($file)) unlink($file);
+                }
+            }
+
+            // Run tv:update
+            $process = Process::run("cd " . base_path() . " && php artisan tv:update 2>&1");
+
+            $imageCount = count(glob($imagesPath . '/*'));
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Images download started',
+                'images_count' => $imageCount,
+                'output' => $process->output(),
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Get database statistics
+     */
+    private function getStats()
+    {
+        try {
+            return [
+                'channels' => Channel::count(),
+                'programmes' => Programme::count(),
+                'prime_time' => Programme::where('prime_time_slot', 1)->count(),
+                'with_images' => Programme::whereNotNull('program_icon_url')->count(),
+                'disk_usage' => $this->getDiskUsage(),
+                'cache_size' => $this->getCacheSize(),
+                'last_import' => Programme::latest('created_at')->first()?->created_at,
+            ];
+        } catch (\Exception $e) {
+            return ['error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Get available commands
+     */
+    private function getAvailableCommands()
+    {
+        return [
+            [
+                'name' => 'tv:update',
+                'description' => 'Update TV data with images',
+                'icon' => '📺',
+                'color' => 'blue',
+            ],
+            [
+                'name' => 'xmltv:import',
+                'description' => 'Import XMLTV data',
+                'icon' => '📥',
+                'color' => 'green',
+            ],
+            [
+                'name' => 'cache:clear',
+                'description' => 'Clear all caches',
+                'icon' => '🧹',
+                'color' => 'orange',
+            ],
+            [
+                'name' => 'config:cache',
+                'description' => 'Cache configuration',
+                'icon' => '⚙️',
+                'color' => 'purple',
+            ],
+            [
+                'name' => 'migrate',
+                'description' => 'Run database migrations',
+                'icon' => '🔄',
+                'color' => 'indigo',
+            ],
+            [
+                'name' => 'db:show',
+                'description' => 'Show database info',
+                'icon' => '🗄️',
+                'color' => 'gray',
+            ],
+        ];
+    }
+
+    /**
+     * Get disk usage
+     */
+    private function getDiskUsage()
+    {
+        $path = storage_path('app/public/images/progs');
+        $size = 0;
+
+        if (is_dir($path)) {
+            $files = glob($path . '/*');
+            foreach ($files as $file) {
+                if (is_file($file)) {
+                    $size += filesize($file);
+                }
+            }
+        }
+
+        return $this->formatBytes($size);
+    }
+
+    /**
+     * Get cache size
+     */
+    private function getCacheSize()
+    {
+        $path = storage_path('framework/cache');
+        $size = 0;
+
+        if (is_dir($path)) {
+            $files = glob($path . '/*');
+            foreach ($files as $file) {
+                if (is_file($file)) {
+                    $size += filesize($file);
+                }
+            }
+        }
+
+        return $this->formatBytes($size);
+    }
+
+    /**
+     * Format bytes to human readable
+     */
+    private function formatBytes($bytes, $precision = 2)
+    {
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $bytes = max($bytes, 0);
+        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = min($pow, count($units) - 1);
+        $bytes /= (1 << (10 * $pow));
+
+        return round($bytes, $precision) . ' ' . $units[$pow];
+    }
+}
