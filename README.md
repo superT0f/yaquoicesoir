@@ -1,12 +1,14 @@
 # yaquoicesoir 📺
 
-French TV guide answering: **C'est quoi ce soir à la TV ?**
+French TV guide answering: **C'est quoi ce soir à la TV ?** 🎬
 
 ## 🎬 Interactive Demo - Artisan Menu
 
-<asciinema-player src="./artisan-menu-complete.cast" cols="140" rows="35" preload="true" autoplay="true"></asciinema-player>
+> The easiest way to manage your TV guide! Interactive menu for all operations.
 
-**[View full demo on asciinema →](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
+<asciinema-player src="./artisan-menu-complete.cast" cols="140" rows="40" preload="true" autoplay="true"></asciinema-player>
+
+**[View full demo on asciinema.org →](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
 
 ---
 
@@ -123,10 +125,10 @@ flutter web
 
 ```bash
 # See production docs
-make deploy-prod
+make push
 
-# Quick start in production
-make prod-quickstart
+# OR use interactive menu
+make menu
 ```
 
 ### GitLab Pages
@@ -140,11 +142,12 @@ Documentation site is auto-deployed via GitLab CI/CD. See `.gitlab-ci.yml`.
 ```bash
 make help              # Show all available commands
 make menu              # Interactive menu
-make build             # Build all services
-make test              # Run tests
+make tv-update         # Update TV data
+make tv-import         # Import XMLTV data
+make deploy            # Build and deploy all
 make clean             # Clean build artifacts
-make deploy-prod       # Deploy to production
-make prod-quickstart   # Quick start in production
+make push-backoffice   # Deploy backoffice to production
+make prod-deploy-backoffice  # Final deployment steps
 ```
 
 ---
