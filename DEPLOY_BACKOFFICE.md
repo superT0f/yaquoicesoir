@@ -1,5 +1,15 @@
 # 🚀 Déploiement Backoffice en Production
 
+## 🔐 Authentification
+
+Le backoffice est **protégé par mot de passe**. Ajouter à `.env` en production:
+
+```bash
+BACKOFFICE_PASSWORD=YourSecurePassword
+```
+
+Sans cette variable, le mot de passe par défaut est: `admin`
+
 ## Prérequis
 
 ```bash
@@ -9,35 +19,27 @@ Password: hackthis42
 
 ## Étapes de déploiement
 
-### 1️⃣ Pull les dernières modifications
+### 1️⃣ Accès à la production
 
 ```bash
-cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs
-git pull origin main
+# Production n'a pas Git - les fichiers sont déployés manuellement
+cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/api
 ```
 
 ### 2️⃣ Vérifier les fichiers
 
 ```bash
-cd api
-
 # Vérifier le controller
 ls -la app/Http/Controllers/BackofficeController.php
 
-# Vérifier la vue
-ls -la resources/views/backoffice/index.blade.php
+# Vérifier la middleware
+ls -la app/Http/Middleware/BackofficeAuth.php
 
 # Vérifier les routes
-grep -A 5 "backoffice" routes/web.php
+grep -A 5 "backoffice" routes/api.php
 ```
 
-### 3️⃣ Composer install (si besoin)
-
-```bash
-composer install --no-dev --optimize-autoloader
-```
-
-### 4️⃣ Vider les caches Laravel
+### 3️⃣ Vider les caches Laravel
 
 ```bash
 php artisan cache:clear
@@ -45,7 +47,7 @@ php artisan config:clear
 php artisan view:clear
 ```
 
-### 5️⃣ Recacher la configuration
+### 4️⃣ Recacher la configuration
 
 ```bash
 php artisan config:cache
@@ -53,7 +55,7 @@ php artisan route:cache
 php artisan view:cache
 ```
 
-### 6️⃣ Vérifier les permissions
+### 5️⃣ Vérifier les permissions
 
 ```bash
 chmod -R 755 .
@@ -62,12 +64,20 @@ chmod -R 775 bootstrap/cache/
 sudo chown -R www-data:www-data .
 ```
 
+### 6️⃣ Redémarrer PHP-FPM
+
+```bash
+sudo systemctl restart php-fpm
+```
+
 ### 7️⃣ Tester en production
 
 Ouvrir dans un navigateur :
 ```
-https://yaquoicesoir.prigent.site/backoffice
+https://yaquoicesoir.prigent.site/api/backoffice/
 ```
+
+> **⚠️ Important**: L'URL **DOIT** contenir `/api/`
 
 ## Vérification
 
@@ -75,18 +85,37 @@ https://yaquoicesoir.prigent.site/backoffice
 # Vérifier les logs
 tail -f storage/logs/laravel.log
 
-# Tester l'API
-curl https://yaquoicesoir.prigent.site/backoffice
+# Tester l'API (GET login form)
+curl https://yaquoicesoir.prigent.site/api/backoffice/login
 
-# Tester une commande
-curl -X POST https://yaquoicesoir.prigent.site/backoffice/command/db:show \
+# Tester authentication
+curl -X POST https://yaquoicesoir.prigent.site/api/backoffice/authenticate \
   -H "Content-Type: application/json" \
-  -d '{}'
+  -d '{"password":"admin"}'
+
+# Tester une commande (nécessite session valide)
+curl -X POST https://yaquoicesoir.prigent.site/api/backoffice/command/db:show \
+  -H "Content-Type: application/json" \
+  -d '{}' \
+  -b "PHPSESSID=your_session_id"
 ```
 
 ## Troubleshooting
 
-### Page blanche
+### Erreur 404 sur /api/backoffice
+
+```bash
+# Routes pas recachées
+php artisan route:clear
+
+# Recacher
+php artisan route:cache
+
+# Redémarrer PHP-FPM
+sudo systemctl restart php-fpm
+```
+
+### Page blanche (500 error)
 
 ```bash
 cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/api
@@ -95,19 +124,12 @@ cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/api
 tail -50 storage/logs/laravel.log
 
 # Recacher tout
-php artisan cache:clear && php artisan config:cache
-```
+php artisan cache:clear
+php artisan config:clear
+php artisan config:cache
 
-### Erreur 404
-
-```bash
-# Routes
-php artisan route:cache
-php artisan route:clear
-
-# Redémarrer les services
-sudo systemctl restart php-fpm
-sudo systemctl restart apache2
+# Vérifier fichier .env
+cat .env | grep -E "^[A-Z_]"
 ```
 
 ### Permissions refusées
@@ -120,30 +142,33 @@ chmod -R 775 storage/
 chmod -R 775 bootstrap/cache/
 ```
 
-### Commande ne s'exécute pas
+### .env corrupted
 
 ```bash
-# Vérifier les permissions de exécution
-ls -la app/Http/Controllers/BackofficeController.php
-
-# Vérifier le fichier existe
-php artisan tinker
->>> app('Illuminate\Routing\RoutingServiceProvider')->boot();
->>> route('backoffice.index');
-
-# Exit tinker
->>> exit
+# Utiliser le BackofficeController qui nettoie automatiquement
+# Ou manuellement:
+python3 << 'EOF'
+import re
+with open('.env', 'r') as f:
+    lines = f.readlines()
+clean = [l.rstrip() for l in lines 
+         if l.strip() and '<' not in l and '>' not in l 
+         and re.match(r'^[A-Z_][A-Z0-9_]*=', l.rstrip())]
+with open('.env', 'w') as f:
+    f.write('\n'.join(clean) + '\n')
+EOF
 ```
 
 ## ✅ Checklist post-déploiement
 
-- [ ] Git pull réussi
-- [ ] Fichiers présents
+- [ ] Fichiers déployés (BackofficeController, middleware)
 - [ ] Cache vidé
 - [ ] Config recachée
 - [ ] Routes recachées
 - [ ] Permissions correctes
-- [ ] Page /backoffice accessible
+- [ ] Page `/api/backoffice/` accessible
+- [ ] Login form affiche
+- [ ] Authentification fonctionne
 - [ ] Boutons fonctionnent
 - [ ] Output affichage
 - [ ] Stats se mettent à jour
@@ -154,48 +179,37 @@ php artisan tinker
 # Depuis le répertoire api
 cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/api
 
-# Déploiement rapide
-git pull origin main && \
+# Déploiement rapide (quand fichiers sont en place)
 php artisan cache:clear && \
 php artisan config:clear && \
-php artisan cache:cache && \
 php artisan config:cache && \
 php artisan route:cache && \
 sudo systemctl restart php-fpm
 
 # Vérifier
-curl -s https://yaquoicesoir.prigent.site/backoffice | head -20
+curl -s https://yaquoicesoir.prigent.site/api/backoffice/login | head -20
 ```
 
-## 🎯 Après le déploiement
+## 🎯 Accès au Backoffice
 
-1. **Tester le backoffice**
-   ```
-   https://yaquoicesoir.prigent.site/backoffice
-   ```
-
-2. **Lancer tv:update**
-   - Cliquer sur "Lancer"
-   - Attendre la fin
-   - Vérifier les images
-
-3. **Vérifier l'API**
-   ```bash
-   curl https://yaquoicesoir.prigent.site/api/programmes?date=2025-11-08
-   ```
-
-4. **Utiliser pour maintenance**
-   - Vider caches
-   - Mettre à jour TV
-   - Redéployer configs
+1. **URL**: `https://yaquoicesoir.prigent.site/api/backoffice/`
+2. **Se connecter** avec le mot de passe (env var `BACKOFFICE_PASSWORD`)
+3. **Commandes disponibles**:
+   - `tv:update` - Mettre à jour les programmes TV
+   - `xmltv:import` - Importer données XMLTV
+   - `cache:clear` - Vider le cache
+   - `config:cache` - Recacher la config
+   - `db:show` - Afficher info BD
+   - `migrate` - Exécuter migrations
 
 ## ⚠️ Important
 
-- **Ne pas committer** les fichiers `production/fixdb/`
-- **Garder** les credentials dans `fixdb/` (local uniquement)
-- **Backuper** avant gros changements
-- **Tester** avant en staging
+- **Production sans Git** - Déployer manuellement via `/production/` ou scripts
+- **Backoffice password** - Doit être défini dans `.env`
+- **Routes correctes** - Toujours `/api/backoffice/` (pas `/backoffice/`)
+- **Permissions** - www-data doit avoir accès à storage/
 
-## 📞 Support
+## 📚 Documentation complète
 
-Documentation complète : `backend/BACKOFFICE.md`
+- Backend: `backend/BACKOFFICE.md`
+- Makefile: `make prod-deploy-backoffice`
