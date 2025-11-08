@@ -2,9 +2,9 @@
 
 French TV guide answering: **C'est quoi ce soir à la TV ?** 🎬
 
-## 🎬 Interactive Demo - Artisan Menu
+## 🎬 Interactive Demo
 
-> The easiest way to manage your TV guide! Interactive menu for all operations.
+The easiest way to manage your TV guide! Interactive CLI menu for all operations:
 
 <asciinema-player src="./artisan-menu-complete.cast" cols="140" rows="40" preload="true" autoplay="true"></asciinema-player>
 
@@ -19,31 +19,29 @@ French TV guide answering: **C'est quoi ce soir à la TV ?** 🎬
 ```bash
 # Launch interactive menu
 make menu
-# or
-cd backend && php artisan app:interactive-menu
 
-# Get help
-make help
+# Or directly
+cd backend && php artisan app:interactive-menu
 ```
 
 ### 📺 Interactive Menu Features
 
-The `make menu` command launches a complete interactive interface with:
+The `make menu` command launches a complete interactive interface:
 
-- 📊 **Dashboard** - Real-time statistics
-- 📥 **Import & Sync** - XMLTV, SQL, images
-- 📤 **Export & Deploy** - SQL, production, Adminer
-- 🔧 **Maintenance** - Cache, optimization, cleanup
-- 📊 **Channel Stats** - Detailed per-channel analysis
-- 💻 **Dev Tools** - Tinker, routes, tests
+- 📊 **Dashboard** - Real-time statistics & database info
+- 📥 **Import & Sync** - XMLTV data, SQL, program images
+- 📤 **Export & Deploy** - Deployment to production
+- 🔧 **Maintenance** - Cache management, optimization
+- 📊 **Channel Analytics** - Detailed per-channel statistics
+- 💻 **Dev Tools** - Artisan tinker, route listing, testing
 
 ---
 
 ## 📸 Screenshots
 
-![android](./screenshots/2025-10-07-android.png)
+![Android App](./screenshots/2025-10-07-android.png)
 
-![program-detail](./screenshots/2025-10-07-program-detail.png)
+![Program Detail](./screenshots/2025-10-07-program-detail.png)
 
 ---
 
@@ -51,22 +49,24 @@ The `make menu` command launches a complete interactive interface with:
 
 ```
 .
-├── backend/               # Laravel API
+├── backend/               # Laravel API & Backoffice
 │   ├── app/              # Application code
 │   ├── database/         # Migrations & seeders
 │   ├── routes/           # API & web routes
-│   ├── public/           # Entry point
+│   ├── public/           # Web entry point
+│   ├── resources/views/  # Blade templates
 │   └── README.md         # Backend documentation
-├── frontend/              # Flutter app
-│   ├── lib/              # Dart code
+├── frontend/              # Flutter mobile/web app
+│   ├── lib/              # Dart application code
 │   ├── assets/           # Images & resources
 │   └── README.md         # Frontend documentation
-├── data/                  # XMLTV source files
-├── scripts/               # Import & processing
-│   └── xml_to_sql.py     # XMLTV to database
-├── production/            # Production mount point
+├── production/            # Production deployment
+│   ├── api/              # Production API (symlink)
+│   ├── _adminer/         # Database browser
+│   └── fixdb/            # Database repair scripts
+├── docs/                  # Additional documentation
 ├── channel_logos/         # TV channel logos
-├── docs/                  # Documentation
+├── screenshots/           # UI screenshots
 ├── Makefile               # Build & deploy commands
 └── README.md              # This file
 ```
@@ -75,17 +75,21 @@ The `make menu` command launches a complete interactive interface with:
 
 ## 📚 Documentation
 
-- **[Backend (Laravel)](./backend/README.md)** - API REST & full documentation
-- **[Frontend (Flutter)](./frontend/README.md)** - Mobile/web/desktop app
-- **[Development Guide](./DEVELOPMENT.md)** - Development setup & workflow
-- **[Demo & Details](./DEMO.md)** - Screenshots & detailed features
-- **[Database Config](./DB_CONFIG.md)** - Database setup guide
-- **[Production Deployment](./PRODUCTION_SETUP.md)** - Production deployment
-- **[Backoffice Deployment](./DEPLOY_BACKOFFICE.md)** - Backoffice setup
+- **[Backend (Laravel)](./backend/README.md)** - API REST, backoffice UI
+- **[Frontend (Flutter)](./frontend/README.md)** - Mobile & web app
+- **[Development Guide](./DEVELOPMENT.md)** - Local setup & contribution
+- **[Demo & Features](./DEMO.md)** - Detailed feature showcase
 
 ---
 
 ## 🔧 Development
+
+### Requirements
+
+- PHP 8.3+ with composer
+- MySQL 8.0+
+- Node.js 18+ (for frontend)
+- Flutter 3.19+ (for mobile/web)
 
 ### Setup
 
@@ -95,59 +99,78 @@ cd backend
 composer install
 cp .env.example .env
 php artisan key:generate
+php artisan migrate
 
 # Frontend setup (optional)
 cd frontend
 flutter pub get
+flutter run -d chrome  # web
+flutter run -d device  # mobile
 ```
 
-### Database
-
-See [DB_CONFIG.md](./DB_CONFIG.md) for MySQL setup and migrations.
-
-### Run Services
+### Database Setup
 
 ```bash
-# Backend API server
+# Create database
+mysql -u root -p
+CREATE DATABASE yaquoicesoir CHARACTER SET utf8mb4;
+
+# Run migrations
+cd backend
+php artisan migrate --seed
+```
+
+### Run Locally
+
+```bash
+# Terminal 1: Backend API
 cd backend
 php artisan serve
 
-# Frontend dev server (if using web)
+# Terminal 2: Frontend (optional)
 cd frontend
 flutter web
 ```
+
+API will be available at: `http://localhost:8000/api`
 
 ---
 
 ## 📦 Deployment
 
-### Production
+### Quick Deployment
 
 ```bash
-# See production docs
-make push
-
-# OR use interactive menu
+# Using the interactive menu
 make menu
+# Then select "Export & Deploy" → "Deploy to Production"
+
+# Or directly
+make deploy
 ```
 
-### GitLab Pages
+### GitLab Pages Documentation
 
-Documentation site is auto-deployed via GitLab CI/CD. See `.gitlab-ci.yml`.
+Auto-deployed via GitLab CI/CD pipeline. See `.gitlab-ci.yml`.
+
+To build locally:
+```bash
+gem install bundler jekyll
+jekyll build -d public
+```
 
 ---
 
 ## 📋 Available Commands
 
 ```bash
-make help              # Show all available commands
-make menu              # Interactive menu
-make tv-update         # Update TV data
-make tv-import         # Import XMLTV data
-make deploy            # Build and deploy all
-make clean             # Clean build artifacts
-make push-backoffice   # Deploy backoffice to production
-make prod-deploy-backoffice  # Final deployment steps
+make help                  # Show all commands
+make menu                  # Interactive CLI menu
+make tv-update             # Update TV program data
+make tv-import             # Import XMLTV data
+make clean                 # Clean build artifacts
+make deploy                # Full deployment
+make push                  # Push to production
 ```
 
 ---
@@ -156,9 +179,9 @@ make prod-deploy-backoffice  # Final deployment steps
 
 ### Database Connection Issues
 
-- Check `DB_HOST` in `.env` - use `localhost` instead of `127.0.0.1` for socket connection
-- Verify MySQL is running: `mysql -u root -p`
-- See [PRODUCTION_MYSQL_FIX.md](./PRODUCTION_MYSQL_FIX.md)
+- **Connection refused**: Use `localhost` instead of `127.0.0.1` in `.env`
+- **Access denied**: Check credentials in `.env`
+- Verify MySQL: `mysql -u root -p -e "SELECT 1"`
 
 ### Cache Issues
 
@@ -166,37 +189,87 @@ make prod-deploy-backoffice  # Final deployment steps
 cd backend
 php artisan cache:clear
 php artisan config:cache
+php artisan route:cache
 ```
 
 ### Image Download Failures
 
 ```bash
+# Manually trigger update
 cd backend
 php artisan tv:update
+
+# Check logs
+tail -50 storage/logs/laravel.log
+```
+
+### Build Issues
+
+```bash
+# Clean and rebuild
+make clean
+composer install
+php artisan migrate:refresh --seed
 ```
 
 ---
 
-## 📝 License
+## 🔐 Backoffice Access
 
-GPL V3 - See [LICENSE](./LICENSE)
+**URL**: `/api/backoffice`
+
+**Authentication**: Password-protected (set via `BACKOFFICE_PASSWORD` env var)
+
+**Features**:
+- Execute artisan commands
+- Download program images
+- Monitor database
+- Clear caches
+- View system statistics
 
 ---
 
 ## 📊 Project Status
 
-**POC** (Proof of Concept)
+**POC** (Proof of Concept) → **Alpha**
 
 Current focus:
 - ✅ Core TV program aggregation
 - ✅ Interactive CLI menu
-- ✅ Backend API
-- ⚠️ Production backoffice UI
-- 🚧 Enhanced image handling
+- ✅ Backend API (Laravel)
+- ✅ Production backoffice UI
+- ✅ Enhanced image handling
+- 🚧 Mobile app refinements
+- 🚧 Additional TV sources
 
 ---
 
 ## 🤝 Contributing
 
-See [DEVELOPMENT.md](./DEVELOPMENT.md) for contribution guidelines.
+Contributions welcome! See [DEVELOPMENT.md](./DEVELOPMENT.md) for guidelines.
 
+Process:
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+---
+
+## 📝 License
+
+GPL V3 - See [LICENSE](./LICENSE) for details.
+
+---
+
+## 📧 Support
+
+Found an issue? Please open an issue on GitLab with:
+- Description of the problem
+- Steps to reproduce
+- Expected vs actual behavior
+- Environment (OS, PHP version, MySQL version)
+
+---
+
+**Last updated**: November 2024

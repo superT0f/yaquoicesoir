@@ -1,4 +1,11 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    
+    # Don't redirect if request is for a real file/directory
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+    
+    # All other requests go to public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
