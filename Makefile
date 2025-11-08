@@ -565,25 +565,31 @@ push-backoffice: check-prod-link
 	@cp backend/app/Http/Controllers/BackofficeController.php ./production/api/app/Http/Controllers/
 	@echo "$(GREEN)✓ BackofficeController.php$(NC)"
 	@echo ""
-	@echo "$(BLUE)2️⃣  Views...$(NC)"
+	@echo "$(BLUE)2️⃣  Middleware...$(NC)"
+	@mkdir -p ./production/api/app/Http/Middleware
+	@cp backend/app/Http/Middleware/BackofficeAuth.php ./production/api/app/Http/Middleware/
+	@echo "$(GREEN)✓ BackofficeAuth.php$(NC)"
+	@echo ""
+	@echo "$(BLUE)3️⃣  Views...$(NC)"
 	@mkdir -p ./production/api/resources/views/backoffice
 	@cp backend/resources/views/backoffice/index.blade.php ./production/api/resources/views/backoffice/
-	@echo "$(GREEN)✓ index.blade.php$(NC)"
+	@cp backend/resources/views/backoffice/login.blade.php ./production/api/resources/views/backoffice/ 2>/dev/null || true
+	@echo "$(GREEN)✓ Blade views$(NC)"
 	@echo ""
-	@echo "$(BLUE)3️⃣  Routes...$(NC)"
+	@echo "$(BLUE)4️⃣  Routes...$(NC)"
+	@cp backend/routes/api.php ./production/api/routes/
 	@cp backend/routes/web.php ./production/api/routes/
-	@echo "$(GREEN)✓ web.php$(NC)"
+	@echo "$(GREEN)✓ Routes (api.php, web.php)$(NC)"
 	@echo ""
-	@echo "$(BLUE)4️⃣  Documentation...$(NC)"
-	@cp DEPLOY_BACKOFFICE.md ./production/
-	@cp backend/BACKOFFICE.md ./production/api/
+	@echo "$(BLUE)5️⃣  Bootstrap...$(NC)"
+	@mkdir -p ./production/api/bootstrap
+	@cp backend/bootstrap/app.php ./production/api/bootstrap/
+	@echo "$(GREEN)✓ Bootstrap app.php$(NC)"
+	@echo ""
+	@echo "$(BLUE)6️⃣  Documentation...$(NC)"
+	@cp DEPLOY_BACKOFFICE.md ./production/ 2>/dev/null || true
+	@cp backend/BACKOFFICE.md ./production/api/ 2>/dev/null || true
 	@echo "$(GREEN)✓ Documentation$(NC)"
-	@echo ""
-	@echo "$(BLUE)5️⃣  Emergency scripts...$(NC)"
-	@mkdir -p ./production/fixdb
-	@cp production/fixdb/*.sh ./production/fixdb/ 2>/dev/null || true
-	@cp production/fixdb/README.md ./production/fixdb/ 2>/dev/null || true
-	@echo "$(GREEN)✓ Scripts fixdb$(NC)"
 	@echo ""
 	@echo "$(GREEN)✅ Backoffice files deployed to production!$(NC)"
 
@@ -591,10 +597,10 @@ backoffice-test:
 	@echo "$(BLUE)🧪 Test du backoffice en production...$(NC)"
 	@echo ""
 	@echo "URL à tester dans le navigateur:"
-	@echo "  $(YELLOW)https://yaquoicesoir.prigent.site/backoffice$(NC)"
+	@echo "  $(YELLOW)https://yaquoicesoir.prigent.site/api/backoffice/$(NC)"
 	@echo ""
 	@echo "Commandes de test (après déploiement):"
-	@echo "  $(YELLOW)curl https://yaquoicesoir.prigent.site/backoffice | head -20$(NC)"
+	@echo "  $(YELLOW)curl https://yaquoicesoir.prigent.site/api/backoffice/$(NC)"
 	@echo ""
 	@echo "Si page vierge, vérifier les logs:"
 	@echo "  $(YELLOW)tail -50 production/api/storage/logs/laravel.log$(NC)"

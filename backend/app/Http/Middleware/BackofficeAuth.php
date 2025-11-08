@@ -16,6 +16,11 @@ class BackofficeAuth
                 return $next($request);
             }
             
+            // Return JSON for API requests
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+            
             return redirect()->route('backoffice.login');
         }
 
