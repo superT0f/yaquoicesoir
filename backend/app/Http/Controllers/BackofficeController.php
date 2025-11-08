@@ -28,8 +28,8 @@ class BackofficeController extends Controller
      */
     public function executeCommand($command)
     {
-        // Clean .env if corrupted
-        $this->cleanEnvIfNeeded();
+        // AGGRESSIVE: Clean .env FIRST before anything else
+        $this->aggressiveCleanEnv();
 
         $allowedCommands = [
             'tv:update' => 'Update TV data',
@@ -45,6 +45,9 @@ class BackofficeController extends Controller
         }
 
         try {
+            // Clean again right before execution
+            $this->aggressiveCleanEnv();
+            
             $output = [];
             $process = Process::run("cd " . base_path() . " && php artisan {$command} 2>&1");
             
@@ -252,4 +255,44 @@ class BackofficeController extends Controller
         // Write back
         @file_put_contents($envFile, $content . "\n");
     }
+}
+
+    /**
+     * AGGRESSIVE: Clean .env completely and rebuild from scratch
+     */
+    private function aggressiveCleanEnv()
+    {
+        $envFile = base_path('.env');
+        if (!file_exists($envFile)) {
+            return;
+        }
+
+        $content = file_get_contents($envFile);
+        
+        // First pass: remove ALL lines with < or >
+        $lines = explode("\n", $content);
+        $cleanLines = [];
+        
+        foreach ($lines as $line) {
+            // Skip empty lines and lines with XML/HTML
+            if (trim($line) === '' || strpos($line, '<') !== false || strpos($line, '>') !== false) {
+                continue;
+            }
+            
+            // Keep valid KEY=value lines only
+            if (preg_match('/^[A-Z_][A-Z0-9_]*=/', $line)) {
+                $cleanLines[] = trim($line);
+            }
+        }
+        
+        // Rebuild .env with only valid lines
+        $cleanContent = implode("\n", $cleanLines) . "\n";
+        
+        // Force write
+        $bytes = @file_put_contents($envFile, $cleanContent, LOCK_EX);
+        if ($bytes === false) {
+            // If write fails, try with chmod
+            @chmod($envFile, 0644);
+            @file_put_contents($envFile, $cleanContent, LOCK_EX);
+        }
 }
