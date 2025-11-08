@@ -344,7 +344,7 @@
             output.classList.remove('show');
 
             try {
-                const response = await fetch(`/api/backoffice/command/${command}`, {
+                const response = await fetch(`/backoffice/command/${command}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

@@ -154,7 +154,7 @@
             submitBtn.textContent = '⏳ Vérification...';
 
             try {
-                const response = await fetch('/api/backoffice/authenticate', {
+                const response = await fetch('/backoffice/authenticate', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -165,7 +165,7 @@
 
                 if (response.ok) {
                     errorMsg.classList.remove('show');
-                    window.location.href = '/api/backoffice/';
+                    window.location.href = '/backoffice/';
                 } else {
                     errorMsg.textContent = '❌ Mot de passe incorrect';
                     errorMsg.classList.add('show');

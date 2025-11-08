@@ -1,13 +1,19 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
     
-    # Handle /api/* requests - route to Laravel
+    # Handle /api/* requests - route to Laravel api folder
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^api/(.*)$ api/public/index.php [L,QSA]
+    
+    # Handle /backoffice routes - route to Laravel (web)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^backoffice(/.*)?$ api/public/index.php [L,QSA]
     
     # Serve Flutter web app for all other requests
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^(.*)$ index.html [L]
 </IfModule>
+
