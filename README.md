@@ -1,14 +1,12 @@
 # yaquoicesoir
 
-French tv website to answer this question : yaquoicesoir ?
+French tv website to answer this question : **C'est quoi ce soir à la TV ?** 📺
 
-## 🎬 Démo Interactive
+## 🎬 Demo Interactive - Menu Artisan
 
-[![asciicast](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH.svg)](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)
+<asciinema-player src="./artisan-menu-complete.cast" cols="140" rows="35" preload="true" autoplay="true"></asciinema-player>
 
-**[▶️ Voir la démo interactive du menu artisan](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
-
-![Menu Artisan Demo](./artisan-menu-demo.gif)
+**[View full demo on asciinema →](https://asciinema.org/a/ByRAWPI3dpoKRYz7cXhGeLbfH)**
 
 ## Screenshots
 

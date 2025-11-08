@@ -22,7 +22,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - Makefile
-  - "*.cast"
   - digest.txt
   - .git/
   - .gitignore
