@@ -10,6 +10,38 @@ use App\Models\Programme;
 class BackofficeController extends Controller
 {
     /**
+     * Show login form
+     */
+    public function login()
+    {
+        return view('backoffice.login');
+    }
+
+    /**
+     * Authenticate user
+     */
+    public function authenticate(\Illuminate\Http\Request $request)
+    {
+        $password = env('BACKOFFICE_PASSWORD', 'admin');
+        
+        if ($request->input('password') === $password) {
+            session(['backoffice_authenticated' => true]);
+            return response()->json(['success' => true]);
+        }
+
+        return response()->json(['error' => 'Invalid password'], 401);
+    }
+
+    /**
+     * Logout
+     */
+    public function logout()
+    {
+        session()->forget('backoffice_authenticated');
+        return redirect()->route('backoffice.login');
+    }
+
+    /**
      * Display backoffice dashboard
      */
     public function index()

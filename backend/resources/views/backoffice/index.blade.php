@@ -29,6 +29,28 @@
             padding: 30px;
             margin-bottom: 30px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header-content {
+            flex: 1;
+        }
+
+        .logout-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
         }
 
         .header h1 {
@@ -226,8 +248,14 @@
     <div class="container">
         <!-- Header -->
         <div class="header">
-            <h1>📺 YaQuoiCeSoir Backoffice</h1>
-            <p>Control panel pour la gestion des données TV et images</p>
+            <div class="header-content">
+                <h1>📺 YaQuoiCeSoir Backoffice</h1>
+                <p>Control panel pour la gestion des données TV et images</p>
+            </div>
+            <form method="POST" action="{{ route('backoffice.logout') }}" style="margin: 0;">
+                @csrf
+                <button type="submit" class="logout-btn">🚪 Déconnexion</button>
+            </form>
         </div>
 
         <!-- Statistics -->
