@@ -1,9 +1,15 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteBase /api/
     
     # Don't redirect if request is for a real file/directory
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+    
+    # Don't redirect if already in public/
+    RewriteCond %{REQUEST_URI} ^/api/public/ [OR]
+    RewriteCond %{REQUEST_URI} ^/public/
     RewriteRule ^ - [L]
     
     # All other requests go to public/
