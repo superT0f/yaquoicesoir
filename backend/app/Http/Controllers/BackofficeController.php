@@ -255,7 +255,6 @@ class BackofficeController extends Controller
         // Write back
         @file_put_contents($envFile, $content . "\n");
     }
-}
 
     /**
      * AGGRESSIVE: Clean .env completely and rebuild from scratch
@@ -295,4 +294,5 @@ class BackofficeController extends Controller
             @chmod($envFile, 0644);
             @file_put_contents($envFile, $cleanContent, LOCK_EX);
         }
+    }
 }
