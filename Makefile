@@ -1,8 +1,9 @@
-G_PASSWD=REDACTED_G_PASSWD
-G_LOGIN=REDACTED_G_LOGIN
-G_HOST=sftp.dc2.gpaas.net
-TVDB_PASSWORD=REDACTED_TVDB_PASSWORD
-SYNC_TOKEN=REDACTED_SYNC_TOKEN
+# Credentials should be set as environment variables or in a .env file
+# G_PASSWD=
+# G_LOGIN=
+# G_HOST=
+# TVDB_PASSWORD=
+# SYNC_TOKEN=
 
 
 .PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
