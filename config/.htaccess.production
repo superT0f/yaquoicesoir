@@ -11,6 +11,9 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^backoffice(/.*)?$ api/public/index.php [L,QSA]
     
+    # Handle program images - route to api/public/images/progs/
+    RewriteRule ^images/progs/(.*)$ api/public/images/progs/$1 [L]
+    
     # Serve Flutter web app for all other requests
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

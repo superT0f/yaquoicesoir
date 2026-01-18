@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 
 class ProgrammeService
 {
-    private string $localImagesBase = '/assets/images/progs/';
+    private string $localImagesBase = '/images/progs/';
     private string $placeholdersBase = '/assets/images/placeholders/';
     private string $baseUrl = 'https://yaquoicesoir.prigent.site';
 

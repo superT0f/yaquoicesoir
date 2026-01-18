@@ -7,12 +7,14 @@ import '../config/channels.dart';
 
 class TimelineScreen extends StatefulWidget {
   final List<Programme> programmes;
+  final String searchQuery;
   final Function(Programme) onProgramTap;
 
   const TimelineScreen({
     super.key,
     required this.programmes,
     required this.onProgramTap,
+    this.searchQuery = '',
   });
 
   @override
@@ -36,7 +38,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final Map<String, Map<int, List<Programme>>> programmesByChannelAndSlot =
         {};
 
-    for (final programme in widget.programmes) {
+    final filteredProgrammes = widget.programmes.where((p) {
+      if (widget.searchQuery.isEmpty) return true;
+      final query = widget.searchQuery.toLowerCase();
+      return p.title.toLowerCase().contains(query) ||
+          p.category.toLowerCase().contains(query);
+    }).toList();
+
+    for (final programme in filteredProgrammes) {
       if (!programmesByChannelAndSlot.containsKey(programme.channelName)) {
         programmesByChannelAndSlot[programme.channelName] = {
           1: [],
@@ -501,6 +510,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               ),
                             ),
                           ),
+                          if (_isLive(programme))
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: Colors.red,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: const Text(
+                                'DIRECT',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 4, vertical: 1),
@@ -549,6 +575,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               color: Colors.grey.shade400,
                             ),
                           ]),
+                          if (_isLive(programme)) ...[
+                            const SizedBox(height: 4),
+                            _buildLiveProgressBar(programme),
+                          ],
 
                           const SizedBox(height: 2), // Reduced spacing
                           // Metadata row
@@ -681,5 +711,37 @@ class _TimelineScreenState extends State<TimelineScreen> {
   String _getChannelLogoUrl(String channelId) {
     return AppConfig.channelLogos[channelId] ??
         '${AppConfig.assetsBaseUrl}/placeholder.png';
+  }
+
+  bool _isLive(Programme programme) {
+    final now = DateTime.now();
+    return now.isAfter(programme.startTime) &&
+        now.isBefore(programme.endTime);
+  }
+
+  Widget _buildLiveProgressBar(Programme programme) {
+    final now = DateTime.now();
+    final total = programme.durationMinutes * 60;
+    final elapsed = now.difference(programme.startTime).inSeconds;
+    final progress = (elapsed / total).clamp(0.0, 1.0);
+
+    return Container(
+      height: 4,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(2),
+      ),
+      child: FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: progress,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.red,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+      ),
+    );
   }
 }

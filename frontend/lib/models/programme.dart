@@ -12,6 +12,8 @@ class Programme {
   final double importanceScore;
   final String channelName;
   final String categoryType;
+  
+  DateTime get endTime => stopTime;
 
   Programme({
     required this.channelId,

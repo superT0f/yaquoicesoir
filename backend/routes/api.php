@@ -6,27 +6,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/programmes', [ProgrammeController::class, 'index']);
 
-Route::get('/', function () {
-    return response()->json([
-        'message' => 'YaQuoiCeSoir API',
-        'version' => '1.0',
-        'endpoints' => [
-            '/api/programmes' => 'Get TV programmes',
-            '/api/backoffice' => 'Backoffice dashboard',
-        ]
-    ]);
-});
+Route::get('/', [ProgrammeController::class, 'status']);
 
-// Backoffice API routes
-Route::prefix('backoffice')->group(function () {
-    Route::get('/', [BackofficeController::class, 'login'])->name('backoffice.login');
-    Route::post('/authenticate', [BackofficeController::class, 'authenticate'])->name('backoffice.authenticate');
 
-    Route::middleware('backoffice.auth')->group(function () {
-        Route::get('/dashboard', [BackofficeController::class, 'index'])->name('backoffice.index');
-        Route::post('/command/{command}', [BackofficeController::class, 'executeCommand'])->name('backoffice.command');
-        Route::post('/images', [BackofficeController::class, 'downloadImages'])->name('backoffice.images');
-        Route::post('/logout', [BackofficeController::class, 'logout'])->name('backoffice.logout');
-    });
-});
+// Backoffice API routes are handled in web.php
 

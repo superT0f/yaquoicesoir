@@ -27,4 +27,16 @@ class ProgrammeController extends Controller
             ], 500);
         }
     }
+
+    public function status(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'YaQuoiCeSoir API',
+            'version' => '1.0',
+            'endpoints' => [
+                '/api/programmes' => 'Get TV programmes',
+                '/api/backoffice' => 'Backoffice dashboard',
+            ]
+        ]);
+    }
 }

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:yaquoicesoir/config/config.dart';
 import 'package:yaquoicesoir/models/programme.dart';
@@ -24,17 +23,13 @@ class ApiService {
 
         return programmesJson.map((json) => Programme.fromJson(json)).toList();
       } else {
-        throw Exception('HTTP Error ${response.statusCode}: ${response.body}');
+        throw Exception('Erreur HTTP ${response.statusCode}');
       }
-    } on SocketException catch (e) {
-      throw Exception(
-          'Network error: Cannot resolve host. Please check your internet connection : $e');
-    } on HttpException catch (e) {
-      throw Exception('HTTP error: $e');
-    } on FormatException catch (e) {
-      throw Exception('Data format error: $e');
     } catch (e) {
-      throw Exception('Unexpected error: $e');
+      if (e.toString().contains('TimeoutException')) {
+        throw Exception('Le serveur ne répond pas (Timeout)');
+      }
+      throw Exception('Erreur de connexion : $e');
     }
   }
 }

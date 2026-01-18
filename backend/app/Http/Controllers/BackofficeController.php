@@ -10,6 +10,17 @@ use App\Models\Programme;
 class BackofficeController extends Controller
 {
     /**
+     * Home route
+     */
+    public function home()
+    {
+        return response()->json([
+            'message' => 'Welcome to YaQuoiCeSoir',
+            'version' => '1.0'
+        ]);
+    }
+
+    /**
      * Show login form
      */
     public function login()

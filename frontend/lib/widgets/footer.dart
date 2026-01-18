@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+// import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 class Footer extends StatefulWidget {
@@ -22,16 +22,9 @@ class _FooterState extends State<Footer> {
   }
 
   Future<void> _loadVersionInfo() async {
-    try {
-      final PackageInfo packageInfo = await PackageInfo.fromPlatform();
-      setState(() {
-        _version = 'v${packageInfo.version} (${packageInfo.buildNumber})';
-      });
-    } catch (e) {
-      setState(() {
-        _version = 'v1.0.0'; // Fallback version
-      });
-    }
+    setState(() {
+      _version = 'v2.0.1 (15)'; // Hardcoded version instead of package_info_plus
+    });
   }
 
   void _checkPlatform() {

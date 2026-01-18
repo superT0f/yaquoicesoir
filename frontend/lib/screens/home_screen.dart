@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:yaquoicesoir/models/programme.dart';
 import 'package:yaquoicesoir/services/api_service.dart';
 import 'package:yaquoicesoir/utils/date_utils.dart' as date_utils;
@@ -7,7 +6,6 @@ import 'package:yaquoicesoir/widgets/footer.dart';
 import 'package:yaquoicesoir/widgets/loading_widget.dart';
 import 'package:yaquoicesoir/widgets/channel_filter.dart';
 import 'package:yaquoicesoir/widgets/date_selector.dart';
-import 'package:yaquoicesoir/screens/program_list_screen.dart';
 import 'package:yaquoicesoir/screens/timeline_screen.dart';
 import 'package:yaquoicesoir/screens/program_detail_screen.dart';
 import '../config/channels.dart';
@@ -20,14 +18,15 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final RefreshController _refreshController = RefreshController();
   final ApiService _apiService = ApiService();
   late DateTime _selectedDate;
   List<Programme> _programmes = [];
   bool _isLoading = false;
   bool _hasError = false;
   Set<String> _selectedChannels = {};
-  int _currentViewIndex = 1; // 0 = List, 1 = Timeline
+  String _searchQuery = '';
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
   List<String> _availableChannels = Channels.channelNames;
   
   @override
@@ -93,10 +92,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _onRefresh() async {
-    await _loadProgrammes();
-    _refreshController.refreshCompleted();
-  }
 
   void _onDateChanged(DateTime newDate) {
     setState(() {
@@ -132,43 +127,69 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('📺 YaQuoiCeSoir'),
-            const SizedBox(height: 2),
-            Text(
-              _buildCompactDateDisplay(),
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.normal,
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Rechercher un programme...',
+                  border: InputBorder.none,
+                  hintStyle: TextStyle(color: Colors.black54),
+                ),
+                style: const TextStyle(color: Colors.black, fontSize: 16),
+                onChanged: (value) {
+                  setState(() {
+                    _searchQuery = value;
+                  });
+                },
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('📺 YaQuoiCeSoir'),
+                  const SizedBox(height: 2),
+                  Text(
+                    _buildCompactDateDisplay(),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         // Move view mode selector to actions for better space usage
         actions: [
-          // Compact view mode selector
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                // View mode toggle as compact icons
-                _buildCompactViewModeSelector(),
-                const SizedBox(width: 8),
-                ChannelFilter(
-                  selectedChannels: _selectedChannels,
-                  onFilterChanged: _onFilterChanged,
-                  availableChannels: _availableChannels,
-                ),
-                DateSelector(
-                  selectedDate: _selectedDate,
-                  onDateChanged: _onDateChanged,
-                ),
-              ],
+          if (_isSearching)
+            IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: () {
+                setState(() {
+                  _isSearching = false;
+                  _searchQuery = '';
+                  _searchController.clear();
+                });
+              },
+            )
+          else
+            IconButton(
+              icon: const Icon(Icons.search),
+              onPressed: () {
+                setState(() {
+                  _isSearching = true;
+                });
+              },
             ),
+          const SizedBox(width: 4),
+          ChannelFilter(
+            selectedChannels: _selectedChannels,
+            onFilterChanged: _onFilterChanged,
+            availableChannels: _availableChannels,
+          ),
+          DateSelector(
+            selectedDate: _selectedDate,
+            onDateChanged: _onDateChanged,
           ),
         ],
       ),
@@ -199,53 +220,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _buildCompactViewModeSelector() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // List view button
-          IconButton(
-            icon: Icon(
-              Icons.list,
-              color: _currentViewIndex == 0
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            onPressed: () {
-              setState(() {
-                _currentViewIndex = 0;
-              });
-            },
-            tooltip: 'Vue liste',
-            padding: const EdgeInsets.all(4),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          ),
-          // Timeline view button
-          IconButton(
-            icon: Icon(
-              Icons.view_timeline,
-              color: _currentViewIndex == 1
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            onPressed: () {
-              setState(() {
-                _currentViewIndex = 1;
-              });
-            },
-            tooltip: 'Vue timeline',
-            padding: const EdgeInsets.all(4),
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildBody() {
     if (_isLoading && _programmes.isEmpty) {
@@ -272,17 +246,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return _buildEmptyWidget();
     }
 
-    return _currentViewIndex == 0
-        ? ProgramListScreen(
-            refreshController: _refreshController,
-            programmes: _filteredProgrammes,
-            onRefresh: _onRefresh,
-            onProgramTap: _showProgramDetails,
-          )
-        : TimelineScreen(
-            programmes: _filteredProgrammes,
-            onProgramTap: _showProgramDetails,
-          );
+    return TimelineScreen(
+      programmes: _filteredProgrammes,
+      onProgramTap: _showProgramDetails,
+      searchQuery: _searchQuery,
+    );
   }
 
   Widget _buildErrorWidget() {

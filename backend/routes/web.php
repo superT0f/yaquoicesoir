@@ -3,12 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BackofficeController;
 
-Route::get('/', function () {
-    return response()->json([
-        'message' => 'Welcome to YaQuoiCeSoir',
-        'version' => '1.0'
-    ]);
-});
+Route::get('/', [BackofficeController::class, 'home']);
 
 // Backoffice routes (web - supports sessions and CSRF)
 Route::prefix('backoffice')->group(function () {

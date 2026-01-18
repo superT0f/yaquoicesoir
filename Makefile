@@ -1,5 +1,12 @@
+G_PASSWD=REDACTED_G_PASSWD
+G_LOGIN=REDACTED_G_LOGIN
+G_HOST=sftp.dc2.gpaas.net
+TVDB_PASSWORD=REDACTED_TVDB_PASSWORD
+SYNC_TOKEN=REDACTED_SYNC_TOKEN
+
+
 .PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
-.PHONY: bump bump-patch bump-minor bump-major menu prod-logs-clear prod-logs-view prod-fix-db
+.PHONY: bump bump-patch bump-minor bump-major menu prod-logs-clear prod-logs-view prod-fix-db sync-production-db push-progs
 .PHONY: backoffice-deploy backoffice-verify backoffice-test prod-deploy-backoffice push-backoffice
 # Colors for better output
 YELLOW=\033[1;33m
@@ -11,6 +18,15 @@ NC=\033[0m
 # Config
 DB_NAME=yaquoicesoir
 XML_FILE=data/xmltv_fr.xml
+
+# Deployment path (default to local ./production if not on DrvFs)
+# On WSL, FUSE (sshfs) cannot mount on DrvFs (Windows drives)
+IS_WSL_DRVFS := $(shell df -T . 2>/dev/null | grep -q '9p\|drvfs' && echo 'yes' || echo 'no')
+ifeq ($(IS_WSL_DRVFS),yes)
+    PRODUCTION_PATH ?= /tmp/yaquoicesoir_production
+else
+    PRODUCTION_PATH ?= ./production
+endif
 FLUTTER_DIR=frontend
 
 all: help
@@ -92,7 +108,7 @@ dev-web:
 	@echo "$(YELLOW)💡 Ouvrez http://localhost:8080 dans votre navigateur$(NC)"
 	@echo "$(YELLOW)⚠️  Assurez-vous que le backend Laravel tourne sur le port 8000 (make dev-backend)$(NC)"
 	@echo "$(BLUE)🔨 Building Flutter web...$(NC)"
-	@cd frontend && flutter build web --release
+	@cd frontend && flutter clean && flutter pub get && flutter build web --release
 	@echo "$(GREEN)✓ Build complete$(NC)"
 	@echo "$(BLUE)🚀 Starting HTTP server on port 8080...$(NC)"
 	@cd frontend/build/web && python3 -m http.server 8080
@@ -118,11 +134,11 @@ laravel-build:
 push: check-prod-link
 	@echo "$(YELLOW)⬆️  Pushing frontend content...$(NC)"
 	@du -hs ./frontend/build/web/*
-	@time rsync -avz --no-owner --no-group ./frontend/build/web/ ./production/ \
+	@time rsync -avz --no-owner --no-group ./frontend/build/web/ $(PRODUCTION_PATH)/ \
 		&& echo "$(GREEN)✓ Frontend déployé$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement frontend$(NC)" && exit 1)
 	@echo "$(YELLOW)⬆️  Copying production .htaccess...$(NC)"
-	@cp config/.htaccess.production ./production/.htaccess \
+	@cp config/.htaccess.production $(PRODUCTION_PATH)/.htaccess \
 		&& echo "$(GREEN)✓ .htaccess déployé$(NC)" \
 		|| echo "$(YELLOW)⚠️  .htaccess non trouvé$(NC)"
 	@echo "$(YELLOW)⬆️  Pushing backend content (Laravel)...$(NC)"
@@ -141,19 +157,24 @@ push: check-prod-link
 		--exclude 'node_modules/' \
 		--exclude 'tests/' \
 		--exclude '.git*' \
-		./backend/ ./production/api/ \
-		&& echo "$(GREEN)✓ Backend Laravel déployé vers production/api/$(NC)" \
+		./backend/ $(PRODUCTION_PATH)/api/ \
+		&& echo "$(GREEN)✓ Backend Laravel déployé vers $(PRODUCTION_PATH)/api/$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement backend$(NC)" && exit 1)
 	@echo "$(YELLOW)⬆️  Pushing fixdb scripts...$(NC)"
-	@mkdir -p ./production/fixdb
-	@time rsync -avz --no-owner --no-group ./production/fixdb/ ./production/fixdb/ 2>/dev/null || true
-	@cp -r ./production/fixdb/ ./production/fixdb/ 2>/dev/null || echo "$(YELLOW)⚠️  fixdb directory copy$(NC)"
-	@echo "$(GREEN)✓ Scripts fixdb déployés$(NC)"
+	@mkdir -p $(PRODUCTION_PATH)/fixdb
+	@time rsync -avz --no-owner --no-group $(PRODUCTION_PATH)/fixdb/ $(PRODUCTION_PATH)/fixdb/ 2>/dev/null || true
+
+push-images: check-prod-link
+	@echo "$(YELLOW)⬆️  Pushing program images to production...$(NC)"
+	@mkdir -p $(PRODUCTION_PATH)/api/public/images/progs/
+	@time rsync -avz --no-owner --no-group ./backend/public/images/progs/ $(PRODUCTION_PATH)/api/public/images/progs/ \
+		&& echo "$(GREEN)✓ Images synchronisées$(NC)" \
+		|| (echo "$(RED)❌ Échec de la synchro des images$(NC)" && exit 1)
 
 deploy-post:
 	@echo "$(BLUE)🔧 Configuration post-déploiement...$(NC)"
 	@if [ -f ./backend/.env.production ]; then \
-		cp ./backend/.env.production ./production/api/.env && \
+		cp ./backend/.env.production $(PRODUCTION_PATH)/api/.env && \
 		echo "$(GREEN)✓ .env.production copié$(NC)"; \
 	else \
 		echo "$(YELLOW)⚠️  Pas de .env.production trouvé$(NC)"; \
@@ -172,11 +193,11 @@ deploy-post:
 	
 check-prod-link:
 	@echo "$(YELLOW)🔍 Vérification des sources de production...$(NC)"
-	@if [ ! -d "./production" ]; then \
+	@if [ ! -d "$(PRODUCTION_PATH)" ]; then \
 		echo "$(RED)❌ Le dossier production n'existe pas. Exécutez 'make mount' d'abord.$(NC)"; \
 		exit 1; \
 	fi
-	@if grep -q "content=\"yaquoicesoir\"" ./production/index.html 2>/dev/null; then \
+	@if grep -q "content=\"yaquoicesoir\"" $(PRODUCTION_PATH)/index.html 2>/dev/null; then \
 		echo "$(GREEN)✓ Sources de production valides$(NC)"; \
 	else \
 		echo "$(RED)❌ Sources de production invalides$(NC)"; \
@@ -185,14 +206,14 @@ check-prod-link:
 
 mount:
 	@echo "$(YELLOW)⛰️  Montage du répertoire de production...$(NC)"
-	@mkdir -p ./production
+	@mkdir -p $(PRODUCTION_PATH)
 	@if [ -z "${G_LOGIN}" ] || [ -z "${G_HOST}" ] || [ -z "${G_PASSWD}" ]; then \
 		echo "$(RED)❌ Variables d'environnement manquantes: G_LOGIN, G_HOST, G_PASSWD$(NC)"; \
 		exit 1; \
 	fi
-	@echo "${G_PASSWD}" | sshfs ${G_LOGIN}@${G_HOST}:/vhosts/yaquoicesoir.prigent.site/htdocs/ \
-	./production -o password_stdin && \
-	echo "$(GREEN)✓ Répertoire monté$(NC)" || \
+	@echo "$(G_PASSWD)" | sshfs $(G_LOGIN)@$(G_HOST):/vhosts/yaquoicesoir.prigent.site/htdocs/ \
+	$(PRODUCTION_PATH) -o password_stdin,StrictHostKeyChecking=no && \
+	echo "$(GREEN)✓ Répertoire monté sur $(PRODUCTION_PATH)$(NC)" || \
 	(echo "$(RED)❌ Échec du montage$(NC)" && exit 1)
 
 tunnel-mysql:
@@ -213,22 +234,22 @@ tunnel-mysql:
 
 umount:
 	@echo "$(YELLOW)⬇️  Démontage du répertoire...$(NC)"
-	@if mountpoint -q ./production; then \
-		umount ./production && echo "$(GREEN)✓ Répertoire démonté$(NC)"; \
+	@if mountpoint -q $(PRODUCTION_PATH); then \
+		umount $(PRODUCTION_PATH) && echo "$(GREEN)✓ Répertoire démonté$(NC)"; \
 	else \
 		echo "$(YELLOW)⚠️  Le répertoire n'est pas monté$(NC)"; \
 	fi
-	@rmdir ./production 2>/dev/null || true
+	@rmdir $(PRODUCTION_PATH) 2>/dev/null || true
 
 prod-logs-clear:
 	@echo "$(YELLOW)🧹 Nettoyage des logs de production...$(NC)"
-	@if [ -f ./production/api/storage/logs/laravel.log ]; then \
-		> ./production/api/storage/logs/laravel.log && \
+	@if [ -f $(PRODUCTION_PATH)/api/storage/logs/laravel.log ]; then \
+		> $(PRODUCTION_PATH)/api/storage/logs/laravel.log && \
 		echo "$(GREEN)✓ Logs effacés$(NC)"; \
 	else \
 		echo "$(RED)❌ Fichier de log non trouvé$(NC)"; \
 	fi
-	@find ./production/api/storage/logs/ -name "*.log" -type f 2>/dev/null | wc -l | xargs -I {} echo "Files: {}"
+	@find $(PRODUCTION_PATH)/api/storage/logs/ -name "*.log" -type f 2>/dev/null | wc -l | xargs -I {} echo "Files: {}"
 
 prod-logs-view:
 	@echo "$(BLUE)📋 Dernières lignes des logs de production:$(NC)"
@@ -303,7 +324,7 @@ deploy-apk: flutter-build-android
 
 flutter-build-web:
 	@echo "$(BLUE)🌐 Construction de la version web...$(NC)"
-	@cd ${FLUTTER_DIR} && flutter build web --release --no-wasm-dry-run
+	@cd ${FLUTTER_DIR} && flutter clean && flutter pub get && flutter build web --release
 	@echo "$(GREEN)✓ Version web construite: ${FLUTTER_DIR}/build/web/$(NC)"
 
 flutter-build-all: flutter-build-android flutter-build-web
@@ -362,6 +383,19 @@ sync-production:
 	@echo "$(BLUE)🔄 Syncing to production database...$(NC)"
 	@cd backend && php artisan sync:production
 	@echo "$(GREEN)✓ Production sync completed$(NC)"
+
+sync-production-db:
+	@echo "$(BLUE)🔄 Automating Database Synchronization...$(NC)"
+	@echo "$(YELLOW)📤 Exporting local database...$(NC)"
+	@mkdir -p backend/sql/
+	@rm -f backend/sql/production_sync.sql.gz
+	@cd backend && php artisan export:sql sql/production_sync.sql
+	@echo "$(YELLOW)⬆️  Pushing SQL dump to production...$(NC)"
+	@mkdir -p $(PRODUCTION_PATH)/api/sql
+	@rsync -avz --no-owner --no-group backend/sql/production_sync.sql.gz $(PRODUCTION_PATH)/api/sql/
+	@echo "$(YELLOW)🔌 Triggering remote import...$(NC)"
+	@curl -s "https://yaquoicesoir.prigent.site/api/db_sync.php?token=$(SYNC_TOKEN)"
+	@echo "$(GREEN)✓ Database synchronization completed$(NC)"
 
 sync-production-test:
 	@echo "$(BLUE)🔌 Testing production database connection...$(NC)"
