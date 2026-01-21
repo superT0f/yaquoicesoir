@@ -85,7 +85,7 @@ class MenuCommand extends Command
         
         // Version and links
         $this->line('     <fg=white>Version: ' . $version . '</>');
-        $this->line('     <fg=gray>🌐 https://yaquoicesoir.prigent.site</>');
+        $this->line('     <fg=gray>🌐 ' . rtrim(config('app.url'), '/') . '</>');
         $this->line('     <fg=gray>🦊 gitlab.com/SuperT0f/yaquoicesoir</>');
         
         $this->newLine();
@@ -391,9 +391,9 @@ class MenuCommand extends Command
                 ['📺 Chaînes', $this->stats['channels']],
                 ['🎬 Programmes total', number_format($this->stats['programmes'])],
                 ['📅 Programmes aujourd\'hui', $this->stats['programmes_today']],
-                ['⭐ Prime Time 1 (20h-21h)', $primeTimeBreakdown->get(1, 0)],
-                ['⭐⭐ Prime Time 2 (21h-22h)', $primeTimeBreakdown->get(2, 0)],
-                ['⭐⭐⭐ Prime Time 3 (22h+)', $primeTimeBreakdown->get(3, 0)],
+                ['⭐ ' . config('tv.slots.1.name') . ' (' . config('tv.slots.1.label') . ')', $primeTimeBreakdown->get(1, 0)],
+                ['⭐⭐ ' . config('tv.slots.2.name') . ' (' . config('tv.slots.2.label') . ')', $primeTimeBreakdown->get(2, 0)],
+                ['⭐⭐⭐ ' . config('tv.slots.3.name') . ' (' . config('tv.slots.3.label') . ')', $primeTimeBreakdown->get(3, 0)],
                 ['🖼️  Avec images', $this->stats['with_images']],
                 ['💾 Base de données', $this->stats['db_size']],
                 ['🖼️  Taille images', $this->stats['images_size']],
@@ -523,7 +523,7 @@ class MenuCommand extends Command
         
         if ($code === 0) {
             info('✅ Dump SQL généré !');
-            note('URL Adminer: https://yaquoicesoir.prigent.site/_adminer/adminer-5.4.1.php?username=yaquoicesoir&db=yaquoicesoir&import=');
+            note('URL Adminer: ' . config('services.adminer_url'));
         } else {
             error('❌ Erreur lors de la génération du dump');
         }

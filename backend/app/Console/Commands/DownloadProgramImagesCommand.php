@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Http;
 class DownloadProgramImagesCommand extends Command
 {
     protected $signature = 'programs:download-images 
-                            {--placeholder-only : Only update missing images to placeholder}';
+                            {--placeholder-only : Only update missing images to placeholder}
+                            {--all-images : Download images for all programs (overrides default prime-time-only)}
+                            {--debug : Show detailed debug information}';
 
     protected $description = 'Download program images from external URLs';
 
@@ -26,16 +28,34 @@ class DownloadProgramImagesCommand extends Command
             return $this->updatePlaceholders();
         }
 
-        $this->info("🔍 Finding programs with external image URLs...");
+        $allImages = $this->option('all-images');
+        $debug = $this->option('debug');
 
-        $programs = DB::table('programmes')
+        $baseQuery = DB::table('programmes')
             ->whereNotNull('icon_url')
             ->where('icon_url', '!=', '')
-            ->where('icon_url', 'not like', '%/images/progs/%')
-            ->select('id', 'icon_url', 'channel_id', 'title')
-            ->get();
+            ->where('icon_url', 'not like', '%/images/progs/%');
 
+        $totalPotential = $baseQuery->count();
+
+        if (!$allImages) {
+            $this->info("🌙 Mode: Prime Time programs only (>= 19h)");
+            $baseQuery->where('is_prime_time', 1);
+        } else {
+            $this->info("📅 Mode: All programs");
+        }
+
+        $programs = $baseQuery->select('id', 'icon_url', 'channel_id', 'title')->get();
         $total = $programs->count();
+
+        if ($debug) {
+            $this->info("📊 Stats:");
+            $this->info("  - Programs with external images: {$totalPotential}");
+            $this->info("  - Programs to process (filtered): {$total}");
+            if (!$allImages) {
+                $this->info("  - Skipped (not prime time): " . ($totalPotential - $total));
+            }
+        }
 
         if ($total === 0) {
             $this->info("ℹ️  No programs with external images found");
@@ -56,19 +76,12 @@ class DownloadProgramImagesCommand extends Command
         $bar->setMessage($this->skippedCount, 'skipped');
 
         foreach ($programs as $program) {
-            $localUrl = $this->downloadAndGetLocalUrl($program->icon_url, $program->channel_id);
+            $this->downloadAndGetLocalUrl($program->icon_url, $program->channel_id, $program->id);
             
-            // Update database
-            DB::table('programmes')
-                ->where('id', $program->id)
-                ->update(['icon_url' => $localUrl]);
-
             $bar->setMessage($this->downloadedCount, 'downloaded');
             $bar->setMessage($this->failedCount, 'failed');
             $bar->setMessage($this->skippedCount, 'skipped');
             $bar->advance();
-
-            usleep(200000); // 200ms delay
         }
 
         $bar->finish();
@@ -79,13 +92,10 @@ class DownloadProgramImagesCommand extends Command
         $this->info("  ❌ Failed: {$this->failedCount}");
         $this->info("  ⏭️  Skipped: {$this->skippedCount}");
 
-        // Update remaining images to placeholder
-        $this->updatePlaceholders();
-
         return Command::SUCCESS;
     }
 
-    private function downloadAndGetLocalUrl(string $imageUrl, string $channelId): string
+    private function downloadAndGetLocalUrl(string $imageUrl, string $channelId, int $programId): string
     {
         // Validate URL
         if (empty($imageUrl) || !str_starts_with($imageUrl, 'http')) {
@@ -93,10 +103,8 @@ class DownloadProgramImagesCommand extends Command
             return self::PLACEHOLDER_URL;
         }
 
-        // Generate filename
-        $hash = substr(md5($imageUrl), 0, 10);
-        $ext = pathinfo(parse_url($imageUrl, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'jpg';
-        $filename = "{$hash}.{$ext}";
+        // Generate filename using program ID
+        $filename = "{$programId}.png";
         $localPath = public_path(self::IMAGE_DIR . '/' . $filename);
         $localUrl = '/' . self::IMAGE_DIR . '/' . $filename;
 
@@ -113,6 +121,7 @@ class DownloadProgramImagesCommand extends Command
         for ($attempt = 0; $attempt < $maxRetries; $attempt++) {
             try {
                 $response = Http::timeout(5)
+                    ->withoutVerifying()
                     ->withHeaders(['User-Agent' => 'Mozilla/5.0'])
                     ->get($imageUrl);
 
@@ -131,7 +140,9 @@ class DownloadProgramImagesCommand extends Command
                     }
                 }
             } catch (\Exception $e) {
-                // Retry
+                if ($this->option('debug')) {
+                    $this->error("Error downloading {$imageUrl}: " . $e->getMessage());
+                }
             }
 
             if ($attempt < $maxRetries - 1) {

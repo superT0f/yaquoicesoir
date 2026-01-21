@@ -11,9 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('programmes', function (Blueprint $table) {
-            $table->dropForeign(['channel_id']);
-        });
+        try {
+            Schema::table('programmes', function (Blueprint $table) {
+                $table->dropForeign(['channel_id']);
+            });
+        } catch (\Exception $e) {
+            // Foreign key likely already dropped
+        }
     }
 
     /**

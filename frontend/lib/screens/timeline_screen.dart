@@ -457,7 +457,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   tag:
                       'program-image-${programme.channelId}-${programme.startTime}',
                   child: CachedNetworkImage(
-                    imageUrl: programme.programIconUrl,
+                    imageUrl: '${AppConfig.baseUrl}/images/progs/${programme.id}.png',
                     fit: BoxFit.cover,
                     placeholder: (context, url) =>
                         _buildPlaceholderContent(programme, isWideLayout),

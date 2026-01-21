@@ -1,4 +1,5 @@
 class Programme {
+  final int id;
   final String channelId;
   final String title;
   final String description;
@@ -16,6 +17,7 @@ class Programme {
   DateTime get endTime => stopTime;
 
   Programme({
+    required this.id,
     required this.channelId,
     required this.title,
     required this.description,
@@ -33,6 +35,7 @@ class Programme {
 
   factory Programme.fromJson(Map<String, dynamic> json) {
     return Programme(
+      id: json['id'] ?? 0,
       channelId: json['channel_id'] ?? '',
       title: json['title'] ?? '',
       description: json['description'] ?? '',

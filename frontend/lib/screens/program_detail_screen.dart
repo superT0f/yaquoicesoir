@@ -59,6 +59,7 @@ class ProgramDetailScreen extends StatelessWidget {
   }
 
   Widget _buildProgramImage(BuildContext context) {
+    final imageUrl = '${AppConfig.baseUrl}/images/progs/${programme.id}.png';
     return GestureDetector(
       onTap: () {
         // Show full-screen image when tapped
@@ -83,7 +84,7 @@ class ProgramDetailScreen extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: CachedNetworkImage(
-              imageUrl: programme.programIconUrl,
+              imageUrl: imageUrl,
               fit: BoxFit.cover,
               placeholder: (context, url) => Container(
                 color: Colors.grey.shade300,
@@ -141,13 +142,14 @@ class ProgramDetailScreen extends StatelessWidget {
   }
 
   void _showFullScreenImage(BuildContext context) {
+    final imageUrl = '${AppConfig.baseUrl}/images/progs/${programme.id}.png';
     Navigator.push(
       context,
       PageRouteBuilder(
         opaque: false,
         pageBuilder: (BuildContext context, _, __) {
           return FullScreenImage(
-            imageUrl: programme.programIconUrl,
+            imageUrl: imageUrl,
             title: programme.title,
             categoryType: programme.categoryType,
             tag: 'program-image-${programme.channelId}-${programme.startTime}',

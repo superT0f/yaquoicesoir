@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-// import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:yaquoicesoir/services/api_service.dart';
+import 'package:intl/intl.dart';
 
 class Footer extends StatefulWidget {
   const Footer({super.key});
@@ -11,28 +12,38 @@ class Footer extends StatefulWidget {
 }
 
 class _FooterState extends State<Footer> {
-  String _version = '';
+  final ApiService _apiService = ApiService();
+  String _version = 'v2.0.1 (15)';
+  String? _lastUpdate;
   bool _isAndroid = false;
 
   @override
   void initState() {
     super.initState();
-    _loadVersionInfo();
     _checkPlatform();
+    _fetchStatus();
   }
 
-  Future<void> _loadVersionInfo() async {
-    setState(() {
-      _version = 'v2.0.1 (15)'; // Hardcoded version instead of package_info_plus
-    });
+  Future<void> _fetchStatus() async {
+    try {
+      final status = await _apiService.getStatus();
+      if (mounted) {
+        setState(() {
+          final lastUpdateStr = status['last_update'];
+          if (lastUpdateStr != null) {
+            final dateTime = DateTime.parse(lastUpdateStr);
+            _lastUpdate = DateFormat('dd/MM/yyyy HH:mm').format(dateTime);
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching status: $e');
+    }
   }
 
   void _checkPlatform() {
     setState(() {
-      // Use kIsWeb to check if running on web without using dart:io
-      _isAndroid = !kIsWeb; // For web deployment, assume not Android
-      // Note: In a real mobile app, you'd use a different approach to detect Android
-      // For web, we'll assume it's not Android to avoid showing the download button
+      _isAndroid = !kIsWeb;
     });
   }
 
@@ -68,7 +79,6 @@ class _FooterState extends State<Footer> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Only show APK download button if NOT on Android and NOT on web
           if (!_isAndroid) ...[
             SizedBox(
               width: double.infinity,
@@ -84,7 +94,6 @@ class _FooterState extends State<Footer> {
             ),
             const SizedBox(height: 8),
           ],
-          // Version info and copyright
           Column(
             children: [
               GestureDetector(
@@ -105,12 +114,23 @@ class _FooterState extends State<Footer> {
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
-              // Version number
+              const SizedBox(height: 6),
+              if (_lastUpdate != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    "Dernière mise à jour : $_lastUpdate",
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade700,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ),
               Text(
-                _version.isNotEmpty ? _version : 'Chargement...',
+                _version,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 10,
                   color: Colors.grey.shade600,
                   fontFamily: 'Monospace',
                 ),

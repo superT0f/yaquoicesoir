@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:yaquoicesoir/config/config.dart';
 import 'package:yaquoicesoir/models/programme.dart';
+import 'package:yaquoicesoir/models/podcast.dart';
 
 class ApiService {
   Future<List<Programme>> getProgrammes(DateTime date) async {
@@ -30,6 +31,46 @@ class ApiService {
         throw Exception('Le serveur ne répond pas (Timeout)');
       }
       throw Exception('Erreur de connexion : $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> getStatus() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/status'),
+        headers: {
+          'Accept': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return json.decode(response.body);
+      } else {
+        throw Exception('Erreur HTTP ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Erreur lors de la récupération du statut : $e');
+    }
+    }
+  }
+
+  Future<List<Podcast>> getPodcasts() async {
+    try {
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/podcasts'),
+        headers: {
+          'Accept': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 15));
+
+      if (response.statusCode == 200) {
+        final List<dynamic> jsonList = json.decode(response.body);
+        return jsonList.map((json) => Podcast.fromJson(json)).toList();
+      } else {
+        throw Exception('Erreur HTTP ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Erreur de chargement des podcasts : $e');
     }
   }
 }

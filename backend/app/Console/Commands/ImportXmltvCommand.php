@@ -13,8 +13,8 @@ class ImportXmltvCommand extends Command
     protected $signature = 'xmltv:import 
                             {file? : Path to XMLTV file}
                             {--download : Download source file first}
-                            {--download-images : Download program images}
-                            {--prime-time-only : Import only prime time programs (19h-23h)}';
+                            {--all-programs : Import all programs (overrides default prime-time-only)}
+                            {--debug : Show detailed debug information}';
 
     protected $description = 'Import TV channels and programs from XMLTV file';
 
@@ -45,58 +45,152 @@ class ImportXmltvCommand extends Command
             return Command::FAILURE;
         }
 
-        $this->info("📖 Parsing XMLTV file: {$xmlFile}");
+        $this->info("📖 Parsing XMLTV file (Streaming): {$xmlFile}");
         
         // Load channel whitelist
         $whitelist = $this->loadChannelWhitelist();
+        $whitelistHash = array_flip($whitelist);
         $this->info("✅ Loaded " . count($whitelist) . " channels from configuration");
 
-        // Parse XML
-        try {
-            $xml = simplexml_load_file($xmlFile);
-            if ($xml === false) {
-                $this->error('Failed to parse XML file');
-                return Command::FAILURE;
-            }
-        } catch (\Exception $e) {
-            $this->error("Error reading XML: " . $e->getMessage());
+        $primeTimeOnly = !$this->option('all-programs');
+        $debug = $this->option('debug');
+
+        if ($primeTimeOnly) {
+            $this->info("🌙 Mode: Prime Time only (>= 19h)");
+        } else {
+            $this->info("📅 Mode: All programs");
+        }
+
+        $channels = [];
+        $programs = [];
+        $totalScanned = 0;
+        $skippedChannel = 0;
+        $skippedTime = 0;
+
+        $reader = new \XMLReader();
+        if (!$reader->open($xmlFile)) {
+            $this->error("Failed to open XML file: {$xmlFile}");
             return Command::FAILURE;
         }
 
-        // Parse channels
-        $channels = $this->parseChannels($xml, $whitelist);
-        $this->info("📺 Found " . count($channels) . " channels");
+        $bar = $this->output->createProgressBar();
+        $bar->setFormat($debug ? 'Scanning: %current% items' : 'Parsing: %current% items [%bar%]');
 
-        // Parse programs
-        $downloadImages = $this->option('download-images');
-        $programs = $this->parsePrograms($xml, $whitelist, $downloadImages);
+        while ($reader->read()) {
+            if ($reader->nodeType == \XMLReader::ELEMENT) {
+                if ($reader->localName == 'channel' || $reader->localName == 'programme') {
+                    $totalScanned++;
+                }
+
+                if ($reader->localName == 'channel') {
+                    $node = new \SimpleXMLElement($reader->readOuterXml());
+                    $channelId = (string) $node['id'];
+                    
+                    if (isset($whitelistHash[$channelId])) {
+                        $channels[] = [
+                            'channel_id' => $channelId,
+                            'display_name' => (string) ($node->{'display-name'} ?? ''),
+                        ];
+                    } else {
+                        $skippedChannel++;
+                    }
+                    $bar->advance();
+                } elseif ($reader->localName == 'programme') {
+                    $node = new \SimpleXMLElement($reader->readOuterXml());
+                    $channelId = (string) $node['channel'];
+                    
+                    if (isset($whitelistHash[$channelId])) {
+                        $start = (string) $node['start'];
+                        
+                        $isMatch = true;
+                        if ($primeTimeOnly) {
+                            $hour = (int) substr($start, 8, 2);
+                            if ($hour < 19) {
+                                $isMatch = false;
+                                $skippedTime++;
+                            }
+                        }
+
+                        if ($isMatch) {
+                            $programs[] = $this->parseProgrammeNode($node, $channelId);
+                        }
+                    } else {
+                        $skippedChannel++;
+                    }
+                    $bar->advance();
+                }
+            }
+        }
+        
+        $reader->close();
+        $bar->finish();
+        $this->newLine();
+
+        $this->info("📺 Found " . count($channels) . " channels");
         $this->info("🎬 Found " . count($programs) . " programs");
 
-        // Filter prime time programs if requested
-        if ($this->option('prime-time-only')) {
-            $originalCount = count($programs);
-            $programs = $this->filterPrimeTimePrograms($programs);
-            $filtered = $originalCount - count($programs);
-            $this->info("🌙 Prime time filter: kept " . count($programs) . " programs (removed {$filtered})");
+        if ($debug) {
+            $this->info("📊 Final Stats:");
+            $this->info("  - Entries scanned: {$totalScanned}");
+            $this->info("  - Programs whitelisted: " . count($programs));
+            $this->info("  - Items skipped (channel): {$skippedChannel}");
+            if ($primeTimeOnly) {
+                $this->info("  - Programs skipped (prime time): {$skippedTime}");
+            }
         }
 
         // Import to database
         $this->importToDatabase($channels, $programs);
 
-        if ($downloadImages) {
-            $this->info("\n📊 Image Processing Summary:");
-            $this->info("  ✅ Successfully downloaded: {$this->downloadedCount}");
-            $this->info("  ❌ Failed downloads: {$this->failedCount}");
-            $this->info("  ⏭️  Skipped: {$this->skippedCount}");
-        }
-
         return Command::SUCCESS;
+    }
+
+    private function parseProgrammeNode($programme, string $channelId): array
+    {
+        $start = (string) $programme['start'];
+        $stop = (string) $programme['stop'];
+        
+        $startDt = \DateTime::createFromFormat('YmdHis O', $start);
+        $stopDt = \DateTime::createFromFormat('YmdHis O', $stop);
+        
+        $title = (string) ($programme->title ?? 'Title not available');
+        $description = (string) ($programme->desc ?? '');
+        $category = (string) ($programme->category ?? '');
+        
+        $category = $this->enhanceCategory($title, $description, $category);
+        $primeTimeData = $this->calculatePrimeTimeData($startDt, $stopDt, $category);
+        
+        $iconUrl = '';
+        if (isset($programme->icon['src'])) {
+            $iconUrl = $this->cleanImageUrl((string) $programme->icon['src']);
+        }
+        
+        $rating = '';
+        if (isset($programme->rating->value)) {
+            $rating = (string) $programme->rating->value;
+        }
+        
+        return [
+            'channel_id' => $channelId,
+            'start_time' => $startDt ? $startDt->format('Y-m-d H:i:s') : null,
+            'stop_time' => $stopDt ? $stopDt->format('Y-m-d H:i:s') : null,
+            'title' => $title,
+            'description' => $description,
+            'category' => $category,
+            'rating' => $rating,
+            'icon_url' => $iconUrl,
+            'prime_time_slot' => $primeTimeData['slot'],
+            'is_prime_time' => $primeTimeData['is_prime_time'],
+            'importance_score' => $primeTimeData['importance_score'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
     }
 
     private function downloadSource(string $outputPath): bool
     {
         try {
-            $response = Http::timeout(60)->get(self::DEFAULT_SOURCE_URL);
+            $response = Http::timeout(300)->get(self::DEFAULT_SOURCE_URL);
             
             if (!$response->successful()) {
                 return false;
@@ -160,100 +254,7 @@ class ImportXmltvCommand extends Command
         ];
     }
 
-    private function parseChannels($xml, array $whitelist): array
-    {
-        $channels = [];
-        
-        foreach ($xml->channel as $channel) {
-            $channelId = (string) $channel['id'];
-            
-            if (!in_array($channelId, $whitelist)) {
-                continue;
-            }
-            
-            $displayName = (string) ($channel->{'display-name'} ?? '');
-            
-            $channels[] = [
-                'channel_id' => $channelId,
-                'display_name' => $displayName,
-            ];
-        }
-        
-        return $channels;
-    }
 
-    private function parsePrograms($xml, array $whitelist, bool $downloadImages): array
-    {
-        $programs = [];
-        $bar = $this->output->createProgressBar(count($xml->programme));
-        $bar->setFormat('Parsing programs: %current%/%max% [%bar%] %percent:3s%%');
-        
-        foreach ($xml->programme as $programme) {
-            $channelId = (string) $programme['channel'];
-            
-            if (!in_array($channelId, $whitelist)) {
-                continue;
-            }
-            
-            $start = (string) $programme['start'];
-            $stop = (string) $programme['stop'];
-            
-            try {
-                $startDt = \DateTime::createFromFormat('YmdHis O', $start);
-                $stopDt = \DateTime::createFromFormat('YmdHis O', $stop);
-                
-                if (!$startDt || !$stopDt) {
-                    continue;
-                }
-            } catch (\Exception $e) {
-                continue;
-            }
-            
-            $title = (string) ($programme->title ?? 'Title not available');
-            $description = (string) ($programme->desc ?? '');
-            $category = (string) ($programme->category ?? '');
-            $rating = '';
-            
-            if (isset($programme->rating->value)) {
-                $rating = (string) $programme->rating->value;
-            }
-            
-            $iconUrl = '';
-            if (isset($programme->icon['src'])) {
-                $iconUrl = $this->cleanImageUrl((string) $programme->icon['src']);
-                
-                if ($downloadImages && $iconUrl) {
-                    $iconUrl = $this->downloadImage($iconUrl, $channelId, $startDt);
-                }
-            }
-            
-            $category = $this->enhanceCategory($title, $description, $category);
-            
-            // Calculate prime time data
-            $primeTimeData = $this->calculatePrimeTimeData($startDt, $stopDt, $category);
-            
-            $programs[] = [
-                'channel_id' => $channelId,
-                'start_time' => $startDt->format('Y-m-d H:i:s'),
-                'stop_time' => $stopDt->format('Y-m-d H:i:s'),
-                'title' => $title,
-                'description' => $description,
-                'category' => $category,
-                'rating' => $rating,
-                'icon_url' => $iconUrl,
-                'prime_time_slot' => $primeTimeData['slot'],
-                'is_prime_time' => $primeTimeData['is_prime_time'],
-                'importance_score' => $primeTimeData['importance_score'],
-            ];
-            
-            $bar->advance();
-        }
-        
-        $bar->finish();
-        $this->newLine();
-        
-        return $programs;
-    }
 
     private function enhanceCategory(string $title, string $description, string $category): string
     {
@@ -360,12 +361,6 @@ class ImportXmltvCommand extends Command
         }
     }
 
-    private function filterPrimeTimePrograms(array $programs): array
-    {
-        return array_filter($programs, function($program) {
-            return $program['is_prime_time'] ?? false;
-        });
-    }
 
     private function calculatePrimeTimeData(\DateTime $startDt, \DateTime $stopDt, string $category): array
     {
@@ -381,12 +376,11 @@ class ImportXmltvCommand extends Command
         
         // Determine prime time slot (based on ProgrammeService logic)
         $slot = null;
-        if ($startTimeFloat >= 20.583 && $startTimeFloat < 22) { // 20:35-22:00
-            $slot = 1;
-        } elseif ($startTimeFloat >= 22 && $startTimeFloat < 24) { // 22:00-00:00
-            $slot = 2;
-        } elseif ($startTimeFloat >= 0 && $startTimeFloat < 2) { // 00:00-02:00
-            $slot = 3;
+        foreach (config('tv.slots') as $id => $config) {
+            if ($startTimeFloat >= $config['min_time'] && $startTimeFloat < $config['max_time']) {
+                $slot = $id;
+                break;
+            }
         }
         
         // Calculate importance score (based on ProgrammeService logic)
@@ -424,13 +418,13 @@ class ImportXmltvCommand extends Command
     private function getCategoryWeight(string $category): int
     {
         $category = strtolower($category);
+        $weights = config('tv.category_weights');
         
-        if (str_contains($category, 'film')) return 5;
-        if (str_contains($category, 'série')) return 4;
-        if (str_contains($category, 'sport')) return 4;
-        if (str_contains($category, 'documentaire')) return 3;
-        if (str_contains($category, 'journal')) return 1;
+        foreach ($weights as $key => $weight) {
+            if ($key === 'default') continue;
+            if (str_contains($category, $key)) return $weight;
+        }
         
-        return 2; // Default
+        return $weights['default'] ?? 2;
     }
 }

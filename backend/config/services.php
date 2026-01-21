@@ -23,4 +23,10 @@ return [
         ],
     ],
 
+    'adminer_url' => env('ADMINER_URL', 'https://yaquoicesoir.prigent.site/_adminer/adminer-5.4.1.php?username=yaquoicesoir&db=yaquoicesoir&import='),
+
+    'listen_notes' => [
+        'key' => env('LISTEN_NOTES_API_KEY'),
+    ],
+
 ];

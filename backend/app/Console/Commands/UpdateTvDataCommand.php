@@ -10,8 +10,9 @@ class UpdateTvDataCommand extends Command
                             {--skip-download : Skip downloading source file}
                             {--skip-images : Skip downloading program images}
                             {--skip-logos : Skip downloading channel logos}
-                            {--prime-time-only : Import only prime time programs (19h-23h)}
-                            {--all-programs : Import all programs (override default prime-time-only)}';
+                            {--all-programs : Import all programs (overrides default prime-time-only)}
+                            {--all-images : Download images for all programs (overrides default prime-time-only)}
+                            {--debug : Show detailed debug information}';
 
     protected $description = 'Complete TV data update: download source, import channels/programs, download images';
 
@@ -36,13 +37,11 @@ class UpdateTvDataCommand extends Command
         if (!$this->option('skip-download')) {
             $options['--download'] = true;
         }
-        if (!$this->option('skip-images')) {
-            $options['--download-images'] = true;
-        }
         if ($this->option('all-programs')) {
-            // Don't add --prime-time-only
-        } else {
-            $options['--prime-time-only'] = true;
+            $options['--all-programs'] = true;
+        }
+        if ($this->option('debug')) {
+            $options['--debug'] = true;
         }
         
         $exitCode = $this->call('xmltv:import', $options);
@@ -67,7 +66,14 @@ class UpdateTvDataCommand extends Command
         // Step 3: Download remaining program images (if not done in import)
         if (!$this->option('skip-images')) {
             $this->info("🖼️  Step 3: Processing remaining program images...");
-            $this->call('programs:download-images');
+            $downloadOptions = [];
+            if ($this->option('all-images')) {
+                $downloadOptions['--all-images'] = true;
+            }
+            if ($this->option('debug')) {
+                $downloadOptions['--debug'] = true;
+            }
+            $this->call('programs:download-images', $downloadOptions);
             $this->newLine();
         } else {
             $this->info("⏭️  Skipping program images download");

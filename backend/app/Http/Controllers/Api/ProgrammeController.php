@@ -19,6 +19,7 @@ class ProgrammeController extends Controller
         
         try {
             $data = $this->programmeService->getPrimeTimeProgrammes($date);
+            $data['last_update'] = $this->programmeService->getLastUpdateDate();
             return response()->json($data);
         } catch (\Exception $e) {
             return response()->json([
@@ -33,6 +34,7 @@ class ProgrammeController extends Controller
         return response()->json([
             'message' => 'YaQuoiCeSoir API',
             'version' => '1.0',
+            'last_update' => $this->programmeService->getLastUpdateDate(),
             'endpoints' => [
                 '/api/programmes' => 'Get TV programmes',
                 '/api/backoffice' => 'Backoffice dashboard',

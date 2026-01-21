@@ -10,7 +10,11 @@ class ProgrammeService
 {
     private string $localImagesBase = '/images/progs/';
     private string $placeholdersBase = '/assets/images/placeholders/';
-    private string $baseUrl = 'https://yaquoicesoir.prigent.site';
+
+    private function getBaseUrl(): string
+    {
+        return rtrim(config('app.url'), '/');
+    }
 
     public function getPrimeTimeProgrammes(string $date): array
     {
@@ -85,6 +89,7 @@ class ProgrammeService
         $programIconUrl = $this->getProgramIconUrl($programme->icon_url, $categoryType);
 
         return [
+            'id' => $programme->id,
             'prime_time_slot' => $programme->prime_time_slot ?? $slot,
             'channel' => $programme->display_name,
             'channel_id' => $programme->channel_id,
@@ -101,6 +106,11 @@ class ProgrammeService
             'importance_score' => $programme->importance_score ?? $score,
             'has_original_image' => !empty($programme->icon_url),
         ];
+    }
+
+    public function getLastUpdateDate(): ?string
+    {
+        return Programme::max('updated_at');
     }
 
     private function determineCategoryType(string $category): string
@@ -121,15 +131,15 @@ class ProgrammeService
         $extension = ($categoryType === 'default') ? '.jpg' : '.svg';
         
         if (empty($iconUrl) || str_contains($iconUrl, $this->placeholdersBase)) {
-            return $this->baseUrl . $this->placeholdersBase . $categoryType . $extension;
+            return $this->getBaseUrl() . $this->placeholdersBase . $categoryType . $extension;
         }
 
         if (!str_contains($iconUrl, $this->localImagesBase)) {
-            return $this->baseUrl . $this->placeholdersBase . $categoryType . $extension;
+            return $this->getBaseUrl() . $this->placeholdersBase . $categoryType . $extension;
         }
 
         if (!str_starts_with($iconUrl, 'http')) {
-            return $this->baseUrl . $iconUrl;
+            return $this->getBaseUrl() . $iconUrl;
         }
 
         return $iconUrl;

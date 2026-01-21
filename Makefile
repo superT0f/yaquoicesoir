@@ -1,9 +1,8 @@
-# Credentials should be set as environment variables or in a .env file
-# G_PASSWD=
-# G_LOGIN=
-# G_HOST=
-# TVDB_PASSWORD=
-# SYNC_TOKEN=
+G_PASSWD=***REMOVED***
+G_LOGIN=c82ad26c-00cd-11ea-81f0-00163e108e85
+G_HOST=sftp.dc2.gpaas.net
+TVDB_PASSWORD=***REMOVED***
+SYNC_TOKEN=***REMOVED***
 
 
 .PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
@@ -168,7 +167,7 @@ push: check-prod-link
 push-images: check-prod-link
 	@echo "$(YELLOW)⬆️  Pushing program images to production...$(NC)"
 	@mkdir -p $(PRODUCTION_PATH)/api/public/images/progs/
-	@time rsync -avz --no-owner --no-group ./backend/public/images/progs/ $(PRODUCTION_PATH)/api/public/images/progs/ \
+	@time rsync -avz --delete --no-owner --no-group ./backend/public/images/progs/ $(PRODUCTION_PATH)/api/public/images/progs/ \
 		&& echo "$(GREEN)✓ Images synchronisées$(NC)" \
 		|| (echo "$(RED)❌ Échec de la synchro des images$(NC)" && exit 1)
 
@@ -412,6 +411,12 @@ sync-production-programmes:
 	@echo "$(BLUE)🎬 Syncing programmes to production...$(NC)"
 	@cd backend && php artisan sync:production --programmes-only
 	@echo "$(GREEN)✓ Programmes synced$(NC)"
+
+# Automated HTTP sync (no SSH/Direct SQL needed)
+sync-auto:
+	@echo "$(BLUE)🔄 Running Automated Production Sync via HTTP...$(NC)"
+	@cd backend && php artisan sync:production-http
+	@echo "$(GREEN)✓ Automated sync completed$(NC)"
 
 # Export SQL for manual upload
 export-sql:
