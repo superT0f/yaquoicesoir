@@ -51,8 +51,8 @@ class ApiService {
     } catch (e) {
       throw Exception('Erreur lors de la récupération du statut : $e');
     }
-    }
-  }
+
+}
 
   Future<List<Podcast>> getPodcasts() async {
     try {
