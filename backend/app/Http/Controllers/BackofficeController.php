@@ -81,6 +81,7 @@ class BackofficeController extends Controller
             'config:cache' => 'Cache config',
             'migrate' => 'Run migrations',
             'db:show' => 'Show database',
+            'podcasts:fetch' => 'Fetch podcasts',
         ];
 
         if (!isset($allowedCommands[$command])) {
@@ -189,6 +190,12 @@ class BackofficeController extends Controller
                 'description' => 'Import XMLTV data',
                 'icon' => '📥',
                 'color' => 'green',
+            ],
+            [
+                'name' => 'podcasts:fetch',
+                'description' => 'Fetch podcasts',
+                'icon' => '🎙️',
+                'color' => 'pink',
             ],
             [
                 'name' => 'cache:clear',

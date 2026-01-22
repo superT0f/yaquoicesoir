@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/programmes', [ProgrammeController::class, 'index']);
 Route::get('/podcasts', [PodcastController::class, 'index']);
+Route::post('/podcasts/fetch', [PodcastController::class, 'fetch']);
 Route::get('/', [ProgrammeController::class, 'status']);
 
 
