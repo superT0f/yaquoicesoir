@@ -313,6 +313,12 @@
 
                     <div class="button-group">
                         <button class="btn-run" onclick="executeCommand('{{ $cmd['name'] }}', event)">Lancer</button>
+                        @if($cmd['name'] === 'podcasts:fetch')
+                            <form method="POST" action="{{ url('/backoffice/command/podcasts:fetch') }}" style="margin:0;">
+                                @csrf
+                                <button type="submit" class="btn-run" style="background:#ff66b2;">Lancer (Rapide)</button>
+                            </form>
+                        @endif
                     </div>
 
                     <div class="loading">
