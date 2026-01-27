@@ -13,3 +13,12 @@ Route::get('/', [ProgrammeController::class, 'status']);
 
 // Backoffice API routes are handled in web.php
 
+
+// Routes pour le proxy d'images (contourner les problèmes CORS)
+Route::get('/image-proxy/{url}', [App\Http\Controllers\ImageProxyController::class, 'proxy'])
+    ->where('url', '.+')
+    ->name('image.proxy');
+
+Route::get('/podcast-image/{path}', [App\Http\Controllers\ImageProxyController::class, 'podcastImage'])
+    ->where('path', '.+')
+    ->name('podcast.image');

@@ -174,8 +174,8 @@ push-images: check-prod-link
 deploy-post:
 	@echo "$(BLUE)🔧 Configuration post-déploiement...$(NC)"
 	@if [ -f ./backend/.env.production ]; then \
-		cp ./backend/.env.production $(PRODUCTION_PATH)/api/.env && \
-		echo "$(GREEN)✓ .env.production copié$(NC)"; \
+		echo "$(YELLOW)⚠️  .env.production existe mais ne sera PAS copié en production$(NC)"; \
+		echo "$(YELLOW)⚠️  Vous devez configurer manuellement le .env sur le serveur$(NC)"; \
 	else \
 		echo "$(YELLOW)⚠️  Pas de .env.production trouvé$(NC)"; \
 	fi
