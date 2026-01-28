@@ -233,24 +233,35 @@ class ImportXmltvCommand extends Command
     private function loadChannelWhitelist(): array
     {
         // Try to load from frontend config
-        $dartFile = base_path('frontend/lib/config/channels.dart');
-        if (file_exists($dartFile)) {
-            $content = file_get_contents($dartFile);
-            preg_match_all("/id: '([^']+)'/", $content, $matches);
-            if (!empty($matches[1])) {
-                return $matches[1];
+        // Check multiple possible paths for different environments (local, production)
+        $paths = [
+            base_path('frontend/lib/config/channels.dart'),
+            base_path('../frontend/lib/config/channels.dart'), // If relative in production
+            '/home/tof/project/yaquoicesoir/frontend/lib/config/channels.dart', // Absolute local
+            '/home/tof/vhosts/default/frontend/lib/config/channels.dart', // Potential production path
+        ];
+
+        foreach ($paths as $dartFile) {
+            if (file_exists($dartFile)) {
+                $content = file_get_contents($dartFile);
+                preg_match_all("/id:\s*'([^']+)'/", $content, $matches);
+                if (!empty($matches[1])) {
+                    $this->info("✅ Loaded " . count($matches[1]) . " channels from $dartFile");
+                    return $matches[1];
+                }
             }
         }
 
-        // Fallback to default channels
+        $this->warn("⚠️  Falling back to manual channel list");
+        
+        // Fallback to all major TNT channels if file not found
         return [
-            'TF1.fr',
-            'France2.fr', 
-            'France3.fr',
-            'CanalPlus.fr',
-            'Arte.fr',
-            'M6.fr',
-            'TMC.fr'
+            'TF1.fr', 'France2.fr', 'France3.fr', 'CanalPlus.fr', 'France5.fr', 
+            'M6.fr', 'Arte.fr', 'C8.fr', 'W9.fr', 'TMC.fr', 'NT1.fr', 
+            'NRJ12.fr', 'LaChaineParlementaire.fr', 'France4.fr', 'BFMTV.fr', 
+            'CNews.fr', 'CStar.fr', 'Gulli.fr', 'TF1SeriesFilms.fr', 
+            'LEquipe21.fr', '6ter.fr', 'Numero23.fr', 'RMCDecouverte.fr', 
+            'Cherie25.fr', 'LCI.fr', 'FranceInfo.fr'
         ];
     }
 

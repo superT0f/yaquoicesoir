@@ -9,9 +9,11 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   int? _initialPodcastId;
+  bool _isLiveActive = true;
 
   @override
   void initState() {
@@ -30,7 +32,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     } catch (_) {
       // Ignore errors on platforms where Uri.base isn't what we expect
     }
-    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
+    _tabController =
+        TabController(length: 2, vsync: this, initialIndex: initialIndex);
   }
 
   @override
@@ -70,13 +73,27 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ],
               ),
             ),
+            IconButton(
+              icon: Icon(
+                Icons.local_fire_department,
+                color: _isLiveActive ? Colors.orange : Colors.grey.shade400,
+                size: 20,
+              ),
+              onPressed: () {
+                setState(() {
+                  _isLiveActive = !_isLiveActive;
+                });
+              },
+              tooltip:
+                  _isLiveActive ? 'Désactiver le direct' : 'Activer le direct',
+            ),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
-          const TvGuideScreen(showAppBar: false),
+          TvGuideScreen(showAppBar: false, isLiveActive: _isLiveActive),
           PodcastView(initialPodcastId: _initialPodcastId),
         ],
       ),

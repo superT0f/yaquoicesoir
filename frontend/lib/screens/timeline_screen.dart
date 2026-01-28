@@ -9,12 +9,16 @@ class TimelineScreen extends StatefulWidget {
   final List<Programme> programmes;
   final String searchQuery;
   final Function(Programme) onProgramTap;
+  final bool isLiveActive;
+  final DateTime selectedDate;
 
   const TimelineScreen({
     super.key,
     required this.programmes,
     required this.onProgramTap,
+    required this.selectedDate,
     this.searchQuery = '',
+    this.isLiveActive = true,
   });
 
   @override
@@ -249,6 +253,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             // Compact Channel Header with Alternating Alignment
             _buildCompactChannelHeader(
                 context, channelName, channelProgrammes, isEven),
+            if (widget.isLiveActive) _buildFlameTimeline(),
             const SizedBox(height: 2),
             _buildProgrammesGrid(channelProgrammes),
           ],
@@ -306,7 +311,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       ),
     );
 
-    final directButton = hasLiveUrl
+    final directButton = (hasLiveUrl && widget.isLiveActive)
         ? SizedBox(
             height: 20, // Even smaller
             child: FilledButton.icon(
@@ -824,6 +829,107 @@ class _TimelineScreenState extends State<TimelineScreen> {
             borderRadius: BorderRadius.circular(2),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildFlameTimeline() {
+    final now = DateTime.now();
+    final today = widget.selectedDate;
+
+    // Only show if it's today
+    if (today.year != now.year ||
+        today.month != now.month ||
+        today.day != now.day) {
+      return const SizedBox.shrink();
+    }
+
+    final startTime = DateTime(now.year, now.month, now.day, 19, 45);
+    final endTime =
+        DateTime(now.year, now.month, now.day, 23, 59); // End of night
+
+    if (now.isBefore(startTime) || now.isAfter(endTime)) {
+      return const SizedBox.shrink();
+    }
+
+    final totalMinutes = endTime.difference(startTime).inMinutes;
+    final currentMinutes = now.difference(startTime).inMinutes;
+    final progress = (currentMinutes / totalMinutes).clamp(0.0, 1.0);
+
+    return Container(
+      height: 2,
+      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.white10,
+        borderRadius: BorderRadius.circular(1),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // The background track
+          Container(
+            height: 2,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(1),
+            ),
+          ),
+          // The glowing progress
+          FractionallySizedBox(
+            widthFactor: progress,
+            child: Container(
+              height: 2,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Colors.orange, Colors.redAccent],
+                ),
+                borderRadius: BorderRadius.circular(1),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.orange.withOpacity(0.6),
+                    blurRadius: 8,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // The Flame "Cursor"
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -6,
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: progress,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.orange.withOpacity(0.4),
+                        blurRadius: 10,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.local_fire_department,
+                      color: Colors.orangeAccent,
+                      size: 14,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

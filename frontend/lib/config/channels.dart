@@ -61,6 +61,12 @@ class Channels {
         logoFileName: 'arte.png',
         liveUrl: 'https://www.arte.tv/fr/direct/'),
     ChannelConfig(
+        id: 'C8.fr',
+        name: 'C8',
+        popular: true,
+        logoFileName: 'C8.png',
+        liveUrl: 'https://www.canalplus.com/live/c8'),
+    ChannelConfig(
         id: 'W9.fr',
         name: 'W9',
         popular: true,
@@ -115,6 +121,12 @@ class Channels {
         logoFileName: 'Gulli.png',
         liveUrl: 'https://www.gulli.fr/direct'),
     ChannelConfig(
+        id: 'NRJ12.fr',
+        name: 'NRJ 12',
+        popular: true,
+        logoFileName: 'NRJ12.png',
+        liveUrl: 'https://www.nrj-play.fr/nrj12/direct'),
+    ChannelConfig(
         id: 'T18.fr',
         name: 'T18',
         popular: true,
@@ -146,10 +158,10 @@ class Channels {
         liveUrl: 'https://www.6play.fr/6ter/direct'),
     ChannelConfig(
         id: 'Numero23.fr',
-        name: 'Numero 23',
+        name: 'RMC Story',
         popular: true,
-        logoFileName: 'Numero23.png',
-        liveUrl: 'https://www.6play.fr/numero23/direct'),
+        logoFileName: 'RMCStory.png',
+        liveUrl: 'https://rmcstory.bfmtv.com/live/'),
     ChannelConfig(
         id: 'RMCDecouverte.fr',
         name: 'RMC Decouverte',
@@ -161,7 +173,7 @@ class Channels {
         name: 'Cherie 25',
         popular: true,
         logoFileName: 'Cherie25.png',
-        liveUrl: 'https://www.6play.fr/cherie25/direct'),
+        liveUrl: 'https://www.nrj-play.fr/cherie25/direct'),
     ChannelConfig(
         id: 'LCI.fr',
         name: 'LCI',

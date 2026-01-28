@@ -12,7 +12,12 @@ import '../config/channels.dart';
 
 class TvGuideScreen extends StatefulWidget {
   final bool showAppBar;
-  const TvGuideScreen({super.key, this.showAppBar = true});
+  final bool isLiveActive;
+  const TvGuideScreen({
+    super.key,
+    this.showAppBar = true,
+    this.isLiveActive = true,
+  });
 
   @override
   State<TvGuideScreen> createState() => _TvGuideScreenState();
@@ -270,6 +275,8 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
       programmes: _filteredProgrammes,
       onProgramTap: _showProgramDetails,
       searchQuery: _searchQuery,
+      isLiveActive: widget.isLiveActive,
+      selectedDate: _selectedDate,
     );
   }
 
