@@ -19,11 +19,18 @@ class YaQuoiCeSoirApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'Roboto',
       ),
-      darkTheme: ThemeData.dark().copyWith(
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.blue,
           brightness: Brightness.dark,
+          surface: const Color(0xFF0A0A0A),
+          onSurface: Colors.white,
         ),
+        scaffoldBackgroundColor: const Color(0xFF0A0A0A),
+        cardColor: const Color(0xFF161616),
+        useMaterial3: true,
+        fontFamily: 'Roboto',
       ),
       home: const HomeScreen(),
       debugShowCheckedModeBanner: true,

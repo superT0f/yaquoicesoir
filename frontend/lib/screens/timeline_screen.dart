@@ -74,8 +74,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
             child: ListView(
               children: [
                 // Channels Timeline
-                ...sortedChannels.map((channel) => _buildChannelSection(
-                    context, channel, programmesByChannelAndSlot[channel]!)),
+                ...sortedChannels.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final channel = entry.value;
+                  return _buildChannelSection(
+                    context,
+                    channel,
+                    programmesByChannelAndSlot[channel]!,
+                    index,
+                  );
+                }),
               ],
             ),
           ),
@@ -221,57 +229,27 @@ class _TimelineScreenState extends State<TimelineScreen> {
     });
   }
 
-// Update _buildChannelSection to be more compact
+// Update _buildChannelSection to be more compact and support alternating alignment
   Widget _buildChannelSection(
     BuildContext context,
     String channelName,
     Map<int, List<Programme>> channelProgrammes,
+    int index,
   ) {
+    final isEven = index % 2 == 0;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 4), // Reduced from 12
-      elevation: 0.5, // Reduced from 1
+      margin: const EdgeInsets.only(bottom: 2),
+      elevation: 0.2,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), // Even less padding
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Compact Channel Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: _buildCompactChannelHeader(context, channelName, channelProgrammes),
-                ),
-                // Compact Channel Logo
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: Colors.grey.shade300, width: 0.5),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: CachedNetworkImage(
-                      imageUrl: _getChannelLogoUrl(channelProgrammes.values
-                          .firstWhere((programmes) => programmes.isNotEmpty)[0]
-                          .channelId),
-                      fit: BoxFit.contain,
-                      placeholder: (context, url) => Container(
-                        color: Colors.grey.shade100,
-                        child: const Icon(Icons.tv, size: 14, color: Colors.grey),
-                      ),
-                      errorWidget: (context, url, error) => Container(
-                        color: Colors.grey.shade100,
-                        child: const Icon(Icons.tv, size: 12, color: Colors.grey),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4), // Reduced from 12
-            // Programmes Grid
+            // Compact Channel Header with Alternating Alignment
+            _buildCompactChannelHeader(
+                context, channelName, channelProgrammes, isEven),
+            const SizedBox(height: 2),
             _buildProgrammesGrid(channelProgrammes),
           ],
         ),
@@ -283,6 +261,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     BuildContext context,
     String channelName,
     Map<int, List<Programme>> channelProgrammes,
+    bool alignRight,
   ) {
     final channelConfig = Channels.getByName(channelName);
     final hasLiveUrl = channelConfig?.liveUrl?.isNotEmpty ?? false;
@@ -292,28 +271,70 @@ class _TimelineScreenState extends State<TimelineScreen> {
             launchUrl(Uri.parse(liveUrl));
           }
         : null;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        if (hasLiveUrl)
-          SizedBox(
-            height: 24, // Reduced from 28
+
+    final channelId = channelProgrammes.values
+            .firstWhere((programmes) => programmes.isNotEmpty, orElse: () => [])
+            .isNotEmpty
+        ? channelProgrammes.values
+            .firstWhere((programmes) => programmes.isNotEmpty)[0]
+            .channelId
+        : '';
+
+    final logoContainer = Container(
+      width: 26, // Even smaller
+      height: 26,
+      margin: EdgeInsets.only(
+        left: alignRight ? 4 : 0,
+        right: alignRight ? 0 : 4,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: Colors.grey.shade300, width: 0.5),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: CachedNetworkImage(
+          imageUrl: _getChannelLogoUrl(channelId),
+          fit: BoxFit.contain,
+          placeholder: (context, url) => const SizedBox(
+            width: 10,
+            height: 10,
+            child: CircularProgressIndicator(strokeWidth: 1),
+          ),
+          errorWidget: (context, url, error) => const Icon(Icons.tv, size: 10),
+        ),
+      ),
+    );
+
+    final directButton = hasLiveUrl
+        ? SizedBox(
+            height: 20, // Even smaller
             child: FilledButton.icon(
               onPressed: () => onTap!(),
-              icon: const Icon(Icons.live_tv, size: 12), // Reduced from 14
-              label: const Text('Direct', style: TextStyle(fontSize: 10)), // Reduced from 11
+              icon: const Icon(Icons.live_tv, size: 10),
+              label: const Text('Direct',
+                  style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold)),
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 4), // Reduced padding
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),
-          ),
-        const SizedBox(width: 4), // Reduced from 8
-      ],
+          )
+        : const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 1),
+      child: Row(
+        mainAxisAlignment:
+            alignRight ? MainAxisAlignment.end : MainAxisAlignment.start,
+        children: alignRight
+            ? [directButton, logoContainer]
+            : [logoContainer, directButton],
+      ),
     );
   }
 
@@ -337,8 +358,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final childAspectRatio = _calculateAspectRatio(visibleSlots.length);
 
     // Ensure we fill at least [crossAxisCount] items to show placeholders if needed
-    final displayCount = visibleProgrammes.length < crossAxisCount 
-        ? crossAxisCount 
+    final displayCount = visibleProgrammes.length < crossAxisCount
+        ? crossAxisCount
         : visibleProgrammes.length;
 
     return GridView.builder(
@@ -479,7 +500,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   tag:
                       'program-image-${programme.channelId}-${programme.startTime}',
                   child: CachedNetworkImage(
-                    imageUrl: '${AppConfig.baseUrl}/images/progs/${programme.id}.png',
+                    imageUrl:
+                        '${AppConfig.baseUrl}/images/progs/${programme.id}.png',
                     fit: BoxFit.cover,
                     placeholder: (context, url) =>
                         _buildPlaceholderContent(programme, isWideLayout),
@@ -660,37 +682,77 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   Widget _buildPlaceholderContent(Programme programme, bool isWideLayout) {
+    final String category = programme.category.toLowerCase();
+    String placeholderUrl = AppConfig.placeholderImages['default']!;
+
+    if (category.contains('film'))
+      placeholderUrl = AppConfig.placeholderImages['film']!;
+    else if (category.contains('série') || category.contains('series'))
+      placeholderUrl = AppConfig.placeholderImages['series']!;
+    else if (category.contains('sport'))
+      placeholderUrl = AppConfig.placeholderImages['sport']!;
+    else if (category.contains('documentaire'))
+      placeholderUrl = AppConfig.placeholderImages['documentary']!;
+    else if (category.contains('news') || category.contains('journal'))
+      placeholderUrl = AppConfig.placeholderImages['news']!;
+
     return Container(
-      color: Colors.grey.shade200,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      color: const Color(0xFF0A0A0A), // Dark night background
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Icon(
-            _getCategoryIcon(programme.category),
-            size: isWideLayout ? 40 : 32,
-            color: Colors.grey.shade400,
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            child: Text(
-              programme.title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: isWideLayout ? 12 : 11,
-                fontWeight: FontWeight.bold,
+          CachedNetworkImage(
+            imageUrl: placeholderUrl,
+            fit: BoxFit.cover,
+            color: Colors.black.withOpacity(0.3), // Darken the image further
+            colorBlendMode: BlendMode.darken,
+            placeholder: (context, url) => const Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 1),
               ),
-              maxLines: isWideLayout ? 3 : 2,
-              overflow: TextOverflow.ellipsis,
+            ),
+            errorWidget: (context, url, error) =>
+                const Icon(Icons.tv_off, color: Colors.grey),
+          ),
+          // Gradient overlay for text readability
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.black.withOpacity(0.8),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            programme.category,
-            style: TextStyle(
-              color: Colors.grey.shade500,
-              fontSize: 10,
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  programme.title,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: isWideLayout ? 11 : 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  programme.category,
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: isWideLayout ? 9 : 7,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -737,8 +799,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   bool _isLive(Programme programme) {
     final now = DateTime.now();
-    return now.isAfter(programme.startTime) &&
-        now.isBefore(programme.endTime);
+    return now.isAfter(programme.startTime) && now.isBefore(programme.endTime);
   }
 
   Widget _buildLiveProgressBar(Programme programme) {
