@@ -90,7 +90,12 @@ frontend:
 
 dev:
 	@echo "$(BLUE)🔧 Lancement du serveur de développement Flutter (Linux)...$(NC)"
-	@cd frontend && flutter run -d linux
+	@if [ -f "frontend/libx11fix.so" ]; then \
+		echo "$(YELLOW)🔧 Applying X11 fix (LD_PRELOAD)...$(NC)"; \
+		cd frontend && LD_PRELOAD=$(CURDIR)/frontend/libx11fix.so flutter run -d linux; \
+	else \
+		cd frontend && flutter run -d linux; \
+	fi
 
 dev-backend:
 	@echo "$(BLUE)🚀 Lancement du serveur backend Laravel...$(NC)"
@@ -118,18 +123,17 @@ dev-full:
 	@echo "$(YELLOW)⚠️  Démarrez d'abord le backend dans un terminal: make dev-backend$(NC)"
 	@echo "$(YELLOW)⚠️  Puis le frontend dans un autre: make dev-web$(NC)"
 
-deploy: flutter-build-web laravel-build push deploy-post
+deploy: flutter-build-web laravel-build push prod-optimize prod-clean deploy-post
 	@echo "$(GREEN)✅ Déploiement complet terminé$(NC)"
 	@echo "$(BLUE)📝 N'oubliez pas d'importer les données via Adminer:$(NC)"
 	@echo "   make sync-via-adminer"
 
 laravel-build:
-	@echo "$(BLUE)🔨 Building Laravel for production...$(NC)"
+	@echo "$(BLUE)🔨 Building Laravel for production (locally)...$(NC)"
 	@cd backend && composer install --no-dev --optimize-autoloader
-	@cd backend && php artisan config:cache
-	@cd backend && php artisan route:cache
-	@cd backend && php artisan view:cache
-	@echo "$(GREEN)✓ Laravel built and optimized$(NC)"
+	@# We DON'T run artisan config:cache locally as it would cache local .env values
+	@# and push them to production. Caching must be done on the production host.
+	@echo "$(GREEN)✓ Laravel dependencies built$(NC)"
 
 push: check-prod-link
 	@echo "$(YELLOW)⬆️  Pushing frontend content...$(NC)"
@@ -152,6 +156,7 @@ push: check-prod-link
 		--exclude 'storage/framework/cache/*' \
 		--exclude 'storage/framework/sessions/*' \
 		--exclude 'storage/framework/views/*' \
+		--exclude 'bootstrap/cache/*.php' \
 		--exclude '.env' \
 		--exclude '.env.example' \
 		--exclude 'node_modules/' \
@@ -243,13 +248,25 @@ umount:
 
 prod-logs-clear:
 	@echo "$(YELLOW)🧹 Nettoyage des logs de production...$(NC)"
-	@if [ -f $(PRODUCTION_PATH)/api/storage/logs/laravel.log ]; then \
-		> $(PRODUCTION_PATH)/api/storage/logs/laravel.log && \
-		echo "$(GREEN)✓ Logs effacés$(NC)"; \
-	else \
-		echo "$(RED)❌ Fichier de log non trouvé$(NC)"; \
-	fi
-	@find $(PRODUCTION_PATH)/api/storage/logs/ -name "*.log" -type f 2>/dev/null | wc -l | xargs -I {} echo "Files: {}"
+	@rm -f $(PRODUCTION_PATH)/api/storage/logs/*.log
+	@echo "$(GREEN)✓ Logs effacés$(NC)"
+
+prod-clean:
+	@echo "$(YELLOW)🧹 Nettoyage des fichiers encombrants en production...$(NC)"
+	@rm -f $(PRODUCTION_PATH)/*.apk 2>/dev/null || true
+	@rm -f $(PRODUCTION_PATH)/*.apk.sha256 2>/dev/null || true
+	@rm -f $(PRODUCTION_PATH)/api/storage/app/public/images/progs/*.png 2>/dev/null || true
+	@echo "$(GREEN)✓ Nettoyage terminé$(NC)"
+
+prod-optimize:
+	@echo "$(BLUE)🚀 Optimisation de la production (Clear cache)...$(NC)"
+	@# Since we are on an SFTP mount, we can't run artisan optimize easily
+	@# but we can at least ensure no stale cache files are present
+	@rm -f $(PRODUCTION_PATH)/api/bootstrap/cache/config.php
+	@rm -f $(PRODUCTION_PATH)/api/bootstrap/cache/routes-v7.php
+	@rm -f $(PRODUCTION_PATH)/api/bootstrap/cache/services.php
+	@rm -f $(PRODUCTION_PATH)/api/bootstrap/cache/packages.php
+	@echo "$(GREEN)✓ Caches de production nettoyés (ils seront régénérés au prochain hit)$(NC)"
 
 prod-logs-view:
 	@echo "$(BLUE)📋 Dernières lignes des logs de production:$(NC)"
@@ -299,7 +316,7 @@ run:flutter-run
 flutter-run:
 	@echo "$(BLUE)🚀 Lancement de l'application Flutter...$(NC)"
 	@if [ -f "${FLUTTER_DIR}/libx11fix.so" ]; then \
-		cd ${FLUTTER_DIR} && LD_PRELOAD=./libx11fix.so flutter run; \
+		cd ${FLUTTER_DIR} && LD_PRELOAD=$(CURDIR)/${FLUTTER_DIR}/libx11fix.so flutter run; \
 	else \
 		cd ${FLUTTER_DIR} && flutter run; \
 	fi
@@ -373,29 +390,30 @@ download-logos:
 	@cd backend && php artisan channels:download-logos
 	@echo "$(GREEN)✓ Channel logos downloaded$(NC)"
 
-download-program-images:
-	@echo "$(BLUE)🖼️  Downloading program images...$(NC)"
 	@cd backend && php artisan programs:download-images
 	@echo "$(GREEN)✓ Program images downloaded$(NC)"
+
+podcasts-update:
+	@echo "$(BLUE)🎙️  Fetching podcasts...$(NC)"
+	@cd backend && php artisan podcasts:fetch
+	@echo "$(GREEN)✓ Podcasts updated$(NC)"
+
+podcasts-seed:
+	@echo "$(BLUE)🌱 Seeding sample podcasts...$(NC)"
+	@cd backend && php artisan db:seed --class=PodcastSeeder
+	@echo "$(GREEN)✓ Sample podcasts injected$(NC)"
+
+update-all: tv-update podcasts-update
+	@echo "$(GREEN)✅ All data updated$(NC)"
+
+setup-full: setup laravel-setup tv-update podcasts-update
+	@echo "$(GREEN)✅ Full project setup complete!$(NC)"
 
 # Production sync commands
 sync-production:
 	@echo "$(BLUE)🔄 Syncing to production database...$(NC)"
 	@cd backend && php artisan sync:production
 	@echo "$(GREEN)✓ Production sync completed$(NC)"
-
-sync-production-db:
-	@echo "$(BLUE)🔄 Automating Database Synchronization...$(NC)"
-	@echo "$(YELLOW)📤 Exporting local database...$(NC)"
-	@mkdir -p backend/sql/
-	@rm -f backend/sql/production_sync.sql.gz
-	@cd backend && php artisan export:sql sql/production_sync.sql
-	@echo "$(YELLOW)⬆️  Pushing SQL dump to production...$(NC)"
-	@mkdir -p $(PRODUCTION_PATH)/api/sql
-	@rsync -avz --no-owner --no-group backend/sql/production_sync.sql.gz $(PRODUCTION_PATH)/api/sql/
-	@echo "$(YELLOW)🔌 Triggering remote import...$(NC)"
-	@curl -s "https://yaquoicesoir.prigent.site/api/db_sync.php?token=$(SYNC_TOKEN)"
-	@echo "$(GREEN)✓ Database synchronization completed$(NC)"
 
 sync-production-test:
 	@echo "$(BLUE)🔌 Testing production database connection...$(NC)"
@@ -434,38 +452,6 @@ upload-sql:
 	@echo "$(BLUE)📤 Uploading SQL to production server...$(NC)"
 	@cd backend && php artisan upload:sql
 	@echo "$(GREEN)✓ Open the URL shown above in your browser!$(NC)"
-
-# Complete workflow: export and upload
-sync-via-adminer:
-	@echo "$(BLUE)🔄 Export & Upload to production...$(NC)"
-	@cd backend && php artisan upload:sql --export
-	@echo "$(GREEN)✓ Ready! Open the Adminer URL above$(NC)"
-
-laravel-init:
-	@echo "$(BLUE)🔄 Initialisation de Laravel...$(NC)"
-	@cd backend && composer dump-autoload
-	@cd backend && php artisan key:generate
-	@echo "$(GREEN)✓ Laravel initialisé$(NC)"
-
-laravel-migrate:
-	@echo "$(BLUE)🔄 Exécution des migrations...$(NC)"
-	@cd backend && php artisan migrate --force
-	@echo "$(GREEN)✓ Migrations exécutées$(NC)"
-
-laravel-cache:
-	@echo "$(BLUE)⚡ Mise en cache de Laravel...$(NC)"
-	@cd backend && php artisan config:cache
-	@cd backend && php artisan route:cache
-	@echo "$(GREEN)✓ Cache Laravel généré$(NC)"
-
-laravel-setup: laravel-install laravel-init laravel-migrate laravel-cache
-
-clean:
-	@echo "$(YELLOW)🧹 Nettoyage de l'environnement...$(NC)"
-	@rm -f data/import_data.sql
-	@cd frontend && rm -rf node_modules dist
-	@cd ${FLUTTER_DIR} && flutter clean
-	@echo "$(GREEN)✓ Environnement nettoyé$(NC)"
 
 
 .PHONY: download-images update-images
@@ -547,146 +533,6 @@ import-enhanced: download-source
 		python3 scripts/xml_to_sql.py data/xmltv_tnt.xml data/import_data.sql; \
 	fi
 	@echo "$(GREEN)✓ Données importées avec images : data/import_data.sql $(NC)"
-
-generate-config:
-	@echo "$(BLUE)⚙️  Generating channel configuration from centralized source...$(NC)"
-	@python3 -c "\
-	import re, json\n\
-	with open('frontend/lib/config/channels.dart', 'r') as f:\n\
-		content = f.read()\n\
-	pattern = r\"id: '([^']+)'\"\n\
-	channel_ids = re.findall(pattern, content)\n\
-	config = {'channels': channel_ids}\n\
-	with open('config/channels.json', 'w') as f:\n\
-		json.dump(config, f, indent=2)\n\
-	print(f'✅ Generated config with {len(channel_ids)} channels')\n\
-	"
-
-# ============================================
-# 🎛️  BACKOFFICE DEPLOYMENT TARGETS
-# ============================================
-
-backoffice-verify:
-	@echo "$(BLUE)🔍 Vérification des fichiers backoffice...$(NC)"
-	@echo ""
-	@if [ -f "backend/app/Http/Controllers/BackofficeController.php" ]; then \
-		echo "$(GREEN)✓ BackofficeController.php$(NC)"; \
-	else \
-		echo "$(RED)✗ BackofficeController.php manquant$(NC)"; \
-	fi
-	@if [ -f "backend/resources/views/backoffice/index.blade.php" ]; then \
-		echo "$(GREEN)✓ index.blade.php$(NC)"; \
-	else \
-		echo "$(RED)✗ index.blade.php manquant$(NC)"; \
-	fi
-	@if grep -q "backoffice" backend/routes/web.php; then \
-		echo "$(GREEN)✓ Routes configurées$(NC)"; \
-	else \
-		echo "$(RED)✗ Routes non configurées$(NC)"; \
-	fi
-	@if [ -f "DEPLOY_BACKOFFICE.md" ]; then \
-		echo "$(GREEN)✓ Documentation DEPLOY_BACKOFFICE.md$(NC)"; \
-	else \
-		echo "$(RED)✗ Documentation manquante$(NC)"; \
-	fi
-	@if [ -f "backend/BACKOFFICE.md" ]; then \
-		echo "$(GREEN)✓ Documentation BACKOFFICE.md$(NC)"; \
-	else \
-		echo "$(RED)✗ Documentation manquante$(NC)"; \
-	fi
-	@echo ""
-	@echo "$(BLUE)Fichiers OK pour le déploiement!$(NC)"
-
-push-backoffice: check-prod-link
-	@echo "$(YELLOW)🎛️  Pushing backoffice files to production...$(NC)"
-	@echo ""
-	@echo "$(BLUE)1️⃣  Controller...$(NC)"
-	@mkdir -p ./production/api/app/Http/Controllers
-	@cp backend/app/Http/Controllers/BackofficeController.php ./production/api/app/Http/Controllers/
-	@echo "$(GREEN)✓ BackofficeController.php$(NC)"
-	@echo ""
-	@echo "$(BLUE)2️⃣  Middleware...$(NC)"
-	@mkdir -p ./production/api/app/Http/Middleware
-	@cp backend/app/Http/Middleware/BackofficeAuth.php ./production/api/app/Http/Middleware/
-	@echo "$(GREEN)✓ BackofficeAuth.php$(NC)"
-	@echo ""
-	@echo "$(BLUE)3️⃣  Views...$(NC)"
-	@mkdir -p ./production/api/resources/views/backoffice
-	@cp backend/resources/views/backoffice/index.blade.php ./production/api/resources/views/backoffice/
-	@cp backend/resources/views/backoffice/login.blade.php ./production/api/resources/views/backoffice/ 2>/dev/null || true
-	@echo "$(GREEN)✓ Blade views$(NC)"
-	@echo ""
-	@echo "$(BLUE)4️⃣  Routes...$(NC)"
-	@cp backend/routes/api.php ./production/api/routes/
-	@cp backend/routes/web.php ./production/api/routes/
-	@echo "$(GREEN)✓ Routes (api.php, web.php)$(NC)"
-	@echo ""
-	@echo "$(BLUE)5️⃣  Bootstrap...$(NC)"
-	@mkdir -p ./production/api/bootstrap
-	@cp backend/bootstrap/app.php ./production/api/bootstrap/
-	@echo "$(GREEN)✓ Bootstrap app.php$(NC)"
-	@echo ""
-	@echo "$(BLUE)6️⃣  Documentation...$(NC)"
-	@cp DEPLOY_BACKOFFICE.md ./production/ 2>/dev/null || true
-	@cp backend/BACKOFFICE.md ./production/api/ 2>/dev/null || true
-	@echo "$(GREEN)✓ Documentation$(NC)"
-	@echo ""
-	@echo "$(GREEN)✅ Backoffice files deployed to production!$(NC)"
-
-backoffice-test:
-	@echo "$(BLUE)🧪 Test du backoffice en production...$(NC)"
-	@echo ""
-	@echo "URL à tester dans le navigateur:"
-	@echo "  $(YELLOW)https://yaquoicesoir.prigent.site/backoffice/$(NC)"
-	@echo ""
-	@echo "Commandes de test (après déploiement):"
-	@echo "  $(YELLOW)curl https://yaquoicesoir.prigent.site/backoffice/$(NC)"
-	@echo ""
-	@echo "Si page vierge, vérifier les logs:"
-	@echo "  $(YELLOW)tail -50 production/api/storage/logs/laravel.log$(NC)"
-
-prod-deploy-backoffice:
-	@echo "$(BLUE)🚀 Déploiement du backoffice en production (sans Git)...$(NC)"
-	@echo ""
-	@echo "$(YELLOW)✅ Les fichiers sont déjà dans ./production/$(NC)"
-	@echo ""
-	@echo "$(BLUE)Étapes EN PRODUCTION:$(NC)"
-	@echo ""
-	@echo "$(YELLOW)OPTION 1: Exécuter le script de déploiement (RECOMMANDÉ)$(NC)"
-	@echo "   bash /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/fixdb/deploy-backoffice.sh"
-	@echo ""
-	@echo "$(YELLOW)OPTION 2: Commandes manuelles$(NC)"
-	@echo ""
-	@echo "1️⃣  $(YELLOW)Vérifier que les fichiers sont présents:$(NC)"
-	@echo "   cd /srv/data/web/vhosts/yaquoicesoir.prigent.site/htdocs/api"
-	@echo "   ls -la app/Http/Controllers/BackofficeController.php"
-	@echo ""
-	@echo "2️⃣  $(YELLOW)Vider les caches Laravel:$(NC)"
-	@echo "   php artisan cache:clear"
-	@echo "   php artisan config:clear"
-	@echo "   php artisan view:clear"
-	@echo ""
-	@echo "3️⃣  $(YELLOW)Nettoyer .env (removing corruption):$(NC)"
-	@echo "   python3 << 'EOF'"
-	@echo "import re"
-	@echo "with open('.env', 'r') as f: lines = f.readlines()"
-	@echo "clean = [l.rstrip() for l in lines if l.strip() and '<' not in l and '>' not in l and re.match(r'^[A-Z_][A-Z0-9_]*=', l.rstrip())]"
-	@echo "open('.env', 'w').write('\\n'.join(clean) + '\\n')"
-	@echo "EOF"
-	@echo ""
-	@echo "4️⃣  $(YELLOW)Recacher la configuration:$(NC)"
-	@echo "   php artisan config:cache"
-	@echo "   php artisan route:cache"
-	@echo "   php artisan view:cache"
-	@echo ""
-	@echo "5️⃣  $(YELLOW)Redémarrer PHP-FPM:$(NC)"
-	@echo "   sudo systemctl restart php-fpm"
-	@echo ""
-	@echo "6️⃣  $(YELLOW)Tester dans le navigateur:$(NC)"
-	@echo "   $(BLUE)https://yaquoicesoir.prigent.site/backoffice/$(NC)"
-	@echo ""
-	@echo "$(GREEN)✅ URL CORRECTE (avec /api/) - Pas d'erreur 404!$(NC)"
-	@echo ""
 
 help:
 	@echo "$(BLUE)📖 Commandes disponibles:$(NC)"

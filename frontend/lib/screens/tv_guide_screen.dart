@@ -11,7 +11,8 @@ import 'package:yaquoicesoir/screens/program_detail_screen.dart';
 import '../config/channels.dart';
 
 class TvGuideScreen extends StatefulWidget {
-  const TvGuideScreen({super.key});
+  final bool showAppBar;
+  const TvGuideScreen({super.key, this.showAppBar = true});
 
   @override
   State<TvGuideScreen> createState() => _TvGuideScreenState();
@@ -125,77 +126,96 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: _isSearching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'Rechercher un programme...',
-                  border: InputBorder.none,
-                  hintStyle: TextStyle(color: Colors.black54),
-                ),
-                style: const TextStyle(color: Colors.black, fontSize: 16),
-                onChanged: (value) {
-                  setState(() {
-                    _searchQuery = value;
-                  });
-                },
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('📺 YaQuoiCeSoir'),
-                  const SizedBox(height: 2),
-                  Text(
-                    _buildCompactDateDisplay(),
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.normal,
-                    ),
-                  ),
-                ],
+    final bodyContent = Column(
+      children: [
+        // Compact header row with date and filters
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          color: Theme.of(context).colorScheme.inversePrimary.withOpacity(0.3),
+          child: Row(
+            children: [
+              // Date display
+              Expanded(
+                child: _isSearching
+                    ? TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          hintText: 'Rechercher...',
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        ),
+                        style: const TextStyle(fontSize: 14),
+                        onChanged: (value) {
+                          setState(() {
+                            _searchQuery = value;
+                          });
+                        },
+                      )
+                    : Text(
+                        _buildCompactDateDisplay(),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
               ),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Move view mode selector to actions for better space usage
-        actions: [
-          if (_isSearching)
-            IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () {
-                setState(() {
-                  _isSearching = false;
-                  _searchQuery = '';
-                  _searchController.clear();
-                });
-              },
-            )
-          else
-            IconButton(
-              icon: const Icon(Icons.search),
-              onPressed: () {
-                setState(() {
-                  _isSearching = true;
-                });
-              },
-            ),
-          const SizedBox(width: 4),
-          ChannelFilter(
-            selectedChannels: _selectedChannels,
-            onFilterChanged: _onFilterChanged,
-            availableChannels: _availableChannels,
+              // Action buttons
+              if (_isSearching)
+                IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  onPressed: () {
+                    setState(() {
+                      _isSearching = false;
+                      _searchQuery = '';
+                      _searchController.clear();
+                    });
+                  },
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                )
+              else
+                IconButton(
+                  icon: const Icon(Icons.search, size: 20),
+                  onPressed: () {
+                    setState(() {
+                      _isSearching = true;
+                    });
+                  },
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
+              const SizedBox(width: 4),
+              ChannelFilter(
+                selectedChannels: _selectedChannels,
+                onFilterChanged: _onFilterChanged,
+                availableChannels: _availableChannels,
+              ),
+              const SizedBox(width: 4),
+              DateSelector(
+                selectedDate: _selectedDate,
+                onDateChanged: _onDateChanged,
+              ),
+            ],
           ),
-          DateSelector(
-            selectedDate: _selectedDate,
-            onDateChanged: _onDateChanged,
-          ),
-        ],
-      ),
-      body: _buildBody(),
-      bottomNavigationBar: const Footer(),
+        ),
+        Expanded(child: _buildBody()),
+      ],
     );
+
+    if (widget.showAppBar) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('📺 YaQuoiCeSoir'),
+          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        ),
+        body: bodyContent,
+        bottomNavigationBar: const Footer(),
+      );
+    } else {
+      return bodyContent;
+    }
   }
 
   String _buildCompactDateDisplay() {

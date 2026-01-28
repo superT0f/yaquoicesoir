@@ -18,63 +18,69 @@ class ProgrammeService
 
     public function getPrimeTimeProgrammes(string $date): array
     {
-        $allPrimeTimeProgrammes = [];
+        $startDate = $date . ' 19:00:00';
+        $endDate = Carbon::parse($date)->addDay()->format('Y-m-d') . ' 06:00:00';
 
-        // Get programmes for each slot (1, 2, 3)
-        for ($slot = 1; $slot <= 3; $slot++) {
-            $programmes = $this->getProgrammesForSlot($date, $slot);
-            $slotProgrammes = $this->selectBestProgrammesPerChannel($programmes, $slot);
-            $allPrimeTimeProgrammes = array_merge($allPrimeTimeProgrammes, $slotProgrammes);
-        }
-
-        return [
-            'date' => $date,
-            'programmes' => $allPrimeTimeProgrammes,
-        ];
-    }
-
-    private function getProgrammesForSlot(string $date, int $slot): Collection
-    {
-        $startDate = $date . ' 00:00:00';
-        $endDate = Carbon::parse($date)->addDay()->format('Y-m-d') . ' 23:59:59';
-
-        return Programme::with('channel')
+        $allProgrammes = Programme::with('channel')
             ->selectRaw('programmes.*, channels.display_name, channels.icon_url as channel_icon,
                 TIMESTAMPDIFF(MINUTE, programmes.start_time, programmes.stop_time) as duration_minutes')
             ->join('channels', 'programmes.channel_id', '=', 'channels.channel_id')
-            ->where('programmes.prime_time_slot', $slot)
             ->where('programmes.start_time', '>=', $startDate)
             ->where('programmes.start_time', '<=', $endDate)
             ->whereRaw('TIMESTAMPDIFF(MINUTE, programmes.start_time, programmes.stop_time) >= 40')
             ->orderBy('channels.display_name')
             ->orderBy('programmes.start_time')
             ->get();
-    }
 
-    private function selectBestProgrammesPerChannel(Collection $programmes, int $slot): array
-    {
-        $channelProgrammes = $programmes->groupBy('channel_id');
-        $slotProgrammes = [];
+        $groupedByChannel = $allProgrammes->groupBy('channel_id');
+        $finalProgrammes = [];
 
-        foreach ($channelProgrammes as $channelId => $programmes) {
-            $bestProgramme = null;
-            $bestScore = -1;
+        foreach ($groupedByChannel as $channelId => $channelProgs) {
+            // 1. Find the main Prime Time (Slot 1)
+            // We look for the first program starting between 20:30 and 22:15
+            $slot1 = $channelProgs->first(function ($p) {
+                $hour = (int) Carbon::parse($p->start_time)->format('H');
+                $min = (int) Carbon::parse($p->start_time)->format('i');
+                $time = $hour + ($min / 60);
+                return $time >= 20.5 && $time <= 22.25;
+            });
 
-            foreach ($programmes as $programme) {
-                $score = $this->calculateProgrammeScore($programme, $slot);
-                
-                if ($score > $bestScore) {
-                    $bestScore = $score;
-                    $bestProgramme = $programme;
-                }
+            // If not found, take the first one after 20:00
+            if (!$slot1) {
+                $slot1 = $channelProgs->first(function ($p) {
+                    return (int) Carbon::parse($p->start_time)->format('H') >= 20;
+                });
             }
 
-            if ($bestProgramme) {
-                $slotProgrammes[] = $this->formatProgrammeData($bestProgramme, $slot, $bestScore);
+            // If still not found, take the very first one
+            if (!$slot1) {
+                $slot1 = $channelProgs->first();
+            }
+
+            if (!$slot1) continue;
+
+            $finalProgrammes[] = $this->formatProgrammeData($slot1, 1, $slot1->importance_score);
+
+            // 2. Find Slot 2 (next one)
+            $remaining = $channelProgs->filter(fn($p) => $p->start_time > $slot1->start_time);
+            $slot2 = $remaining->first();
+            
+            if ($slot2) {
+                $finalProgrammes[] = $this->formatProgrammeData($slot2, 2, $slot2->importance_score);
+                
+                // 3. Find Slot 3 (next one)
+                $remaining2 = $remaining->filter(fn($p) => $p->start_time > $slot2->start_time);
+                $slot3 = $remaining2->first();
+                if ($slot3) {
+                    $finalProgrammes[] = $this->formatProgrammeData($slot3, 3, $slot3->importance_score);
+                }
             }
         }
 
-        return $slotProgrammes;
+        return [
+            'date' => $date,
+            'programmes' => $finalProgrammes,
+        ];
     }
 
     private function calculateProgrammeScore($programme, int $slot): float

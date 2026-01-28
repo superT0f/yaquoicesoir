@@ -13,7 +13,7 @@ class YaQuoiCeSoirApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'YaQuoiCeSoir',
+      title: 'YaQuoiCeSoir - Programme TV & Podcasts',
       theme: ThemeData(
         primarySwatch: Colors.blue,
         useMaterial3: true,

@@ -9,6 +9,7 @@ Route::get('/programmes', [ProgrammeController::class, 'index']);
 Route::get('/podcasts', [PodcastController::class, 'index']);
 Route::post('/podcasts/fetch', [PodcastController::class, 'fetch']);
 Route::get('/', [ProgrammeController::class, 'status']);
+Route::get('/status', [ProgrammeController::class, 'status']);
 
 
 // Backoffice API routes are handled in web.php

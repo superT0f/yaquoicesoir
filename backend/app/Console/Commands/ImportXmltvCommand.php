@@ -105,7 +105,7 @@ class ImportXmltvCommand extends Command
                         $isMatch = true;
                         if ($primeTimeOnly) {
                             $hour = (int) substr($start, 8, 2);
-                            if ($hour < 19) {
+                            if ($hour < 19 && $hour >= 3) {
                                 $isMatch = false;
                                 $skippedTime++;
                             }

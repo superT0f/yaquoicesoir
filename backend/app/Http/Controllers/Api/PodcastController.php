@@ -10,9 +10,20 @@ class PodcastController extends Controller
 {
     public function index()
     {
-        $podcasts = Podcast::orderBy('published_at', 'desc')
-            ->limit(20)
-            ->get();
+        $podcasts = \Illuminate\Support\Facades\Cache::remember('podcasts_index', 600, function () {
+            return Podcast::orderBy('published_at', 'desc')
+                ->limit(20)
+                ->get()
+                ->map(function ($podcast) {
+                    // Transformer l'URL de l'image pour utiliser le proxy
+                    if ($podcast->image_url && str_contains($podcast->image_url, 'cdn-images-3.listennotes.com')) {
+                        // Extraire le chemin après /podcasts/
+                        $path = str_replace('https://cdn-images-3.listennotes.com/podcasts/', '', $podcast->image_url);
+                        $podcast->image_url = url('/api/podcast-image/' . $path);
+                    }
+                    return $podcast;
+                });
+        });
 
         return response()->json($podcasts);
     }

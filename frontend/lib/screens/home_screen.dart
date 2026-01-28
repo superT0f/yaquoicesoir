@@ -9,58 +9,76 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  int? _initialPodcastId;
 
-  final List<Widget> _screens = [
-    const TvGuideScreen(),
-    const PodcastView(),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    int initialIndex = 0;
+    try {
+      final uri = Uri.base;
+      if (uri.queryParameters.containsKey('podcast')) {
+        initialIndex = 1;
+        if (uri.fragment.isNotEmpty) {
+          _initialPodcastId = int.tryParse(uri.fragment);
+        }
+      } else if (uri.fragment == 'podcast') {
+        initialIndex = 1;
+      }
+    } catch (_) {
+      // Ignore errors on platforms where Uri.base isn't what we expect
+    }
+    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
+  }
 
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _screens,
+      appBar: AppBar(
+        toolbarHeight: 48,
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: Row(
+          children: [
+            const Text(
+              'YaQuoiCeSoir',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TabBar(
+                controller: _tabController,
+                indicatorColor: Theme.of(context).primaryColor,
+                labelColor: Theme.of(context).primaryColor,
+                unselectedLabelColor: Colors.grey,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                indicatorSize: TabBarIndicatorSize.label,
+                tabs: const [
+                  Tab(
+                    child: Text('TV', style: TextStyle(fontSize: 13)),
+                  ),
+                  Tab(
+                    child: Text('Podcast', style: TextStyle(fontSize: 13)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          items: const <BottomNavigationBarItem>[
-            BottomNavigationBarItem(
-              icon: Icon(Icons.tv),
-              label: 'Programme TV',
-              activeIcon: Icon(Icons.tv_rounded),
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.mic),
-              label: 'Podcasts',
-              activeIcon: Icon(Icons.mic_rounded),
-            ),
-          ],
-          currentIndex: _selectedIndex,
-          selectedItemColor: Theme.of(context).primaryColor,
-          unselectedItemColor: Colors.grey,
-          onTap: _onItemTapped,
-          backgroundColor: Theme.of(context).bottomAppBarTheme.color ?? Colors.white,
-          elevation: 0,
-          type: BottomNavigationBarType.fixed,
-        ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          const TvGuideScreen(showAppBar: false),
+          PodcastView(initialPodcastId: _initialPodcastId),
+        ],
       ),
     );
   }

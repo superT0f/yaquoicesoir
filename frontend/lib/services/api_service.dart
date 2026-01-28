@@ -56,10 +56,7 @@ class ApiService {
 
   Future<List<Podcast>> getPodcasts() async {
     try {
-      // Trigger a fetch on the backend to refresh podcasts, ignore errors
-      try {
-        await http.post(Uri.parse('${AppConfig.apiBaseUrl}/podcasts/fetch'), headers: {'Accept': 'application/json'}).timeout(const Duration(seconds: 10));
-      } catch (_) {}
+
 
       final response = await http.get(
         Uri.parse('${AppConfig.apiBaseUrl}/podcasts'),

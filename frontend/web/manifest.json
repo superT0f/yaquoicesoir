@@ -1,11 +1,11 @@
 {
-    "name": "yaquoicesoir",
-    "short_name": "yaquoicesoir",
+    "name": "YaQuoiCeSoir - Programme TV & Podcasts",
+    "short_name": "YaQuoiCeSoir",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Application TV française - YaQuoiCeSoir",
+    "description": "Programme TV du soir et Podcasts Replay",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

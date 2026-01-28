@@ -68,8 +68,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildPrimeTimeFilterHeader(),
-          const SizedBox(height: 5),
+          // _buildPrimeTimeFilterHeader(),
+          // const SizedBox(height: 5),
           Expanded(
             child: ListView(
               children: [
@@ -228,16 +228,49 @@ class _TimelineScreenState extends State<TimelineScreen> {
     Map<int, List<Programme>> channelProgrammes,
   ) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 12), // Reduced margin
-      elevation: 1, // Lower elevation
+      margin: const EdgeInsets.only(bottom: 4), // Reduced from 12
+      elevation: 0.5, // Reduced from 1
       child: Padding(
-        padding: const EdgeInsets.all(12), // Reduced padding
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), // Even less padding
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Compact Channel Header
-            _buildCompactChannelHeader(context, channelName, channelProgrammes),
-            const SizedBox(height: 12), // Reduced spacing
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: _buildCompactChannelHeader(context, channelName, channelProgrammes),
+                ),
+                // Compact Channel Logo
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: Colors.grey.shade300, width: 0.5),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: CachedNetworkImage(
+                      imageUrl: _getChannelLogoUrl(channelProgrammes.values
+                          .firstWhere((programmes) => programmes.isNotEmpty)[0]
+                          .channelId),
+                      fit: BoxFit.contain,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey.shade100,
+                        child: const Icon(Icons.tv, size: 14, color: Colors.grey),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.grey.shade100,
+                        child: const Icon(Icons.tv, size: 12, color: Colors.grey),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4), // Reduced from 12
             // Programmes Grid
             _buildProgrammesGrid(channelProgrammes),
           ],
@@ -260,62 +293,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
           }
         : null;
     return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        // Compact Channel Logo
-        Container(
-          width: 36, // Smaller size
-          height: 36,
-          margin: const EdgeInsets.only(right: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.grey.shade300, width: 1),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(5),
-            child: CachedNetworkImage(
-              imageUrl: _getChannelLogoUrl(channelProgrammes.values
-                  .firstWhere((programmes) => programmes.isNotEmpty)[0]
-                  .channelId),
-              fit: BoxFit.contain,
-              placeholder: (context, url) => Container(
-                color: Colors.grey.shade100,
-                child: const Icon(Icons.tv, size: 16, color: Colors.grey),
-              ),
-              errorWidget: (context, url, error) => Container(
-                color: Colors.grey.shade100,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.tv, size: 14, color: Colors.grey),
-                    Text(
-                      channelName.substring(0, 2),
-                      style: const TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
+        if (hasLiveUrl)
+          SizedBox(
+            height: 24, // Reduced from 28
+            child: FilledButton.icon(
+              onPressed: () => onTap!(),
+              icon: const Icon(Icons.live_tv, size: 12), // Reduced from 14
+              label: const Text('Direct', style: TextStyle(fontSize: 10)), // Reduced from 11
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 4), // Reduced padding
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
             ),
           ),
-        ),
-        if (hasLiveUrl)
-          GestureDetector(
-            onTap: onTap,
-            child: FilledButton.icon(
-              onPressed: () => onTap!(),
-              icon: const Icon(Icons.live_tv, size: 16),
-              label: const Text('Direct'),
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-            ),
-          ),
+        const SizedBox(width: 4), // Reduced from 8
       ],
     );
   }
@@ -339,19 +336,44 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final crossAxisCount = _calculateOptimalColumnCount(visibleSlots.length);
     final childAspectRatio = _calculateAspectRatio(visibleSlots.length);
 
+    // Ensure we fill at least [crossAxisCount] items to show placeholders if needed
+    final displayCount = visibleProgrammes.length < crossAxisCount 
+        ? crossAxisCount 
+        : visibleProgrammes.length;
+
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: crossAxisCount,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
+        crossAxisSpacing: 1,
+        mainAxisSpacing: 1,
         childAspectRatio: childAspectRatio,
       ),
-      itemCount: visibleProgrammes.length,
+      itemCount: displayCount,
       itemBuilder: (context, index) {
-        return _buildOptimizedProgrammeCard(visibleProgrammes[index]);
+        if (index < visibleProgrammes.length) {
+          return _buildOptimizedProgrammeCard(visibleProgrammes[index]);
+        } else {
+          // Improved placeholder for missing programs
+          return _buildMissingProgrammePlaceholder();
+        }
       },
+    );
+  }
+
+  Widget _buildMissingProgrammePlaceholder() {
+    return Card(
+      elevation: 0,
+      color: Colors.grey.withOpacity(0.05),
+      margin: const EdgeInsets.all(0.5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(color: Colors.grey.withOpacity(0.1), width: 0.5),
+      ),
+      child: const Center(
+        child: Icon(Icons.tv_off, size: 16, color: Colors.grey),
+      ),
     );
   }
 
@@ -371,13 +393,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   double _calculateAspectRatio(int visibleSlotCount) {
     switch (visibleSlotCount) {
       case 1:
-        return 0.65; // Wider cards when more space is available
+        return 1.8;
       case 2:
-        return 0.7; // Slightly wider
+        return 2.0;
       case 3:
-        return 0.75; // Original aspect ratio
+        return 2.2;
       default:
-        return 0.7;
+        return 2.0;
     }
   }
 
@@ -445,8 +467,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return GestureDetector(
       onTap: () => widget.onProgramTap(programme),
       child: Card(
-        elevation: 1, // Lower elevation
-        margin: const EdgeInsets.all(2), // Reduced margin
+        elevation: 0.2, // Even lower elevation
+        margin: const EdgeInsets.all(0.5), // Minimal margin
         child: Stack(
           children: [
             // Programme Image - Full card background
@@ -505,7 +527,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               _formatTime(programme.startTime),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 12, // Smaller font
+                                fontSize: 10, // Reduced from 12
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -513,7 +535,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                           if (_isLive(programme))
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 1),
+                                  horizontal: 3, vertical: 1),
                               decoration: BoxDecoration(
                                 color: Colors.red,
                                 borderRadius: BorderRadius.circular(3),
@@ -522,23 +544,23 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 'DIRECT',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 8,
+                                  fontSize: 7, // Reduced from 8
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 4, vertical: 1),
+                                horizontal: 3, vertical: 1),
                             decoration: BoxDecoration(
                               color: Colors.grey.shade800,
                               borderRadius: BorderRadius.circular(3),
                             ),
                             child: Text(
-                              '${programme.durationMinutes} min',
+                              '${programme.durationMinutes}m',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 12,
+                                fontSize: 10, // Reduced from 12
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -556,22 +578,22 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               programme.title,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10, // Smaller font
+                                fontSize: 9, // Reduced from 10
                                 fontWeight: FontWeight.w600,
                                 shadows: [
                                   Shadow(
-                                    blurRadius: 4,
+                                    blurRadius: 3,
                                     color: Colors.black87,
                                   ),
                                 ],
                               ),
-                              maxLines: isWideLayout ? 3 : 2,
+                              maxLines: 2, // Fixed to 2 to avoid overflow
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 4),
                             Icon(
                               _getCategoryIcon(programme.category),
-                              size: 20,
+                              size: 14, // Reduced from 20
                               color: Colors.grey.shade400,
                             ),
                           ]),
@@ -588,33 +610,33 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 programme.category,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 8, // Smaller font
+                                  fontSize: 7, // Reduced from 8
                                   fontWeight: FontWeight.w500,
                                   shadows: [
                                     Shadow(
-                                      blurRadius: 2,
+                                      blurRadius: 1,
                                       color: Colors.black87,
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 2),
                               // Rating
                               Row(
                                 children: [
                                   const Icon(Icons.star,
-                                      size: 8, color: Colors.amber),
+                                      size: 7, color: Colors.amber),
                                   const SizedBox(width: 1),
                                   Text(
                                     programme.importanceScore
                                         .toStringAsFixed(1),
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 8,
+                                      fontSize: 7, // Reduced from 8
                                       fontWeight: FontWeight.bold,
                                       shadows: [
                                         Shadow(
-                                          blurRadius: 2,
+                                          blurRadius: 1,
                                           color: Colors.black87,
                                         ),
                                       ],

@@ -3,9 +3,15 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:yaquoicesoir/models/podcast.dart';
 import 'package:yaquoicesoir/services/api_service.dart';
+import 'package:flutter_widget_from_html/flutter_widget_from_html.dart';
 
 class PodcastView extends StatefulWidget {
-  const PodcastView({Key? key}) : super(key: key);
+  final int? initialPodcastId;
+
+  const PodcastView({
+    Key? key,
+    this.initialPodcastId,
+  }) : super(key: key);
 
   @override
   State<PodcastView> createState() => _PodcastViewState();
@@ -14,6 +20,8 @@ class PodcastView extends StatefulWidget {
 class _PodcastViewState extends State<PodcastView> {
   final ApiService _apiService = ApiService();
   late Future<List<Podcast>> _podcastsFuture;
+  final Map<int, GlobalKey> _itemKeys = {};
+  bool _hasScrolledToInitial = false;
 
   @override
   void initState() {
@@ -96,17 +104,31 @@ class _PodcastViewState extends State<PodcastView> {
 
           final podcasts = snapshot.data!;
 
+          // Trigger scroll after build if needed
+          if (widget.initialPodcastId != null && !_hasScrolledToInitial) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                _scrollToInitialPodcast();
+              }
+            });
+          }
+
           return RefreshIndicator(
             onRefresh: _refresh,
             color: Colors.pinkAccent,
             backgroundColor: const Color(0xFF2D2D44),
-            child: ListView.builder(
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
-              itemCount: podcasts.length,
-              itemBuilder: (context, index) {
-                final podcast = podcasts[index];
-                return _buildPodcastCard(podcast);
-              },
+              child: Column(
+                children: podcasts.map((podcast) {
+                  // Assign a key to the target podcast
+                  if (podcast.id == widget.initialPodcastId) {
+                    _itemKeys[podcast.id] = GlobalKey();
+                  }
+                  return _buildPodcastCard(podcast);
+                }).toList(),
+              ),
             ),
           );
         },
@@ -114,16 +136,43 @@ class _PodcastViewState extends State<PodcastView> {
     );
   }
 
+  void _scrollToInitialPodcast() {
+    if (widget.initialPodcastId == null) return;
+    
+    final key = _itemKeys[widget.initialPodcastId];
+    if (key != null && key.currentContext != null) {
+      Scrollable.ensureVisible(
+        key.currentContext!,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInOut,
+        alignment: 0.5, // Center the item
+      );
+      
+      setState(() {
+        _hasScrolledToInitial = true;
+      });
+    }
+  }
+
   Widget _buildPodcastCard(Podcast podcast) {
+    final isTarget = widget.initialPodcastId != null && 
+                     podcast.id == widget.initialPodcastId;
+    
     return Container(
+      key: isTarget ? _itemKeys[podcast.id] : null,
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: const Color(0xFF2D2D44),
         borderRadius: BorderRadius.circular(16),
+        border: isTarget 
+            ? Border.all(color: Colors.amber, width: 2) 
+            : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
+            color: isTarget 
+                ? Colors.amber.withOpacity(0.3) 
+                : Colors.black.withOpacity(0.2),
+            blurRadius: isTarget ? 15 : 10,
             offset: const Offset(0, 4),
           ),
         ],
@@ -131,95 +180,181 @@ class _PodcastViewState extends State<PodcastView> {
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: () => _launchUrl(podcast.audioUrl ?? podcast.url),
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: podcast.imageUrl != null
-                      ? CachedNetworkImage(
-                          imageUrl: podcast.imageUrl!,
-                          width: 80,
-                          height: 80,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            color: Colors.grey[800],
-                            child: const Icon(Icons.music_note, color: Colors.white24),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: podcast.imageUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: podcast.imageUrl!,
+                            width: 100,
+                            height: 100,
+                            fit: BoxFit.cover,
+                            placeholder: (context, url) => Container(
+                              color: Colors.grey[800],
+                              child: const Icon(Icons.music_note, color: Colors.white24),
+                            ),
+                            errorWidget: (context, url, error) => Container(
+                              color: Colors.grey[800],
+                              child: const Icon(Icons.broken_image, color: Colors.white24),
+                            ),
+                          )
+                        : Container(
+                            width: 100,
+                            height: 100,
+                            color: Colors.pinkAccent.withOpacity(0.2),
+                            child: const Icon(Icons.mic, color: Colors.pinkAccent, size: 40),
                           ),
-                          errorWidget: (context, url, error) => Container(
-                            color: Colors.grey[800],
-                            child: const Icon(Icons.broken_image, color: Colors.white24),
-                          ),
-                        )
-                      : Container(
-                          width: 80,
-                          height: 80,
-                          color: Colors.pinkAccent.withOpacity(0.2),
-                          child: const Icon(Icons.mic, color: Colors.pinkAccent, size: 32),
-                        ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        podcast.title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      if (podcast.podcastTitle != null)
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          podcast.podcastTitle!,
-                          style: TextStyle(
-                            color: Colors.pinkAccent.shade100,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
+                          podcast.title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            height: 1.3,
                           ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(Icons.play_circle_fill, size: 20, color: Colors.pinkAccent),
-                          const SizedBox(width: 6),
+                        const SizedBox(height: 6),
+                        if (podcast.podcastTitle != null)
                           Text(
-                            'Écouter',
+                            podcast.podcastTitle!,
                             style: TextStyle(
-                              color: Colors.grey[300],
-                              fontSize: 12,
+                              color: Colors.pinkAccent.shade100,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const Spacer(),
-                          if (podcast.publishedAt != null)
-                            Text(
-                              _formatDate(podcast.publishedAt!),
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 10,
+                        const SizedBox(height: 8),
+                        if (podcast.publishedAt != null)
+                          Row(
+                            children: [
+                              Icon(Icons.calendar_today, size: 12, color: Colors.grey[500]),
+                              const SizedBox(width: 4),
+                              Text(
+                                _formatDate(podcast.publishedAt!),
+                                style: TextStyle(
+                                  color: Colors.grey[500],
+                                  fontSize: 11,
+                                ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ],
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              
+              // Summary section
+              if (podcast.summary != null && podcast.summary!.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: HtmlWidget(
+                    podcast.summary!,
+                    textStyle: TextStyle(
+                      color: Colors.grey[300],
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                    onTapUrl: (url) async {
+                      await _launchUrl(url);
+                      return true;
+                    },
                   ),
                 ),
               ],
-            ),
+              
+              // Action buttons
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  // Listen button
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _launchUrl(podcast.audioUrl ?? podcast.url),
+                      icon: const Icon(Icons.play_circle_fill, size: 20),
+                      label: const Text('Écouter'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.pinkAccent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ),
+                  
+                  // Website button (if URL is different from audio URL)
+                  if (podcast.url != null && podcast.url != podcast.audioUrl) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _launchUrl(podcast.url),
+                        icon: const Icon(Icons.language, size: 18),
+                        label: const Text('Site web'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.pinkAccent,
+                          side: const BorderSide(color: Colors.pinkAccent),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: () => _shareToWhatsApp(
+                      'Écoute ce podcast : ${podcast.title}',
+                      'https://yaquoicesoir.prigent.site/?podcast#${podcast.id}',
+                    ),
+                    icon: const Icon(Icons.share, size: 20),
+                    tooltip: 'Partager sur WhatsApp',
+                    style: IconButton.styleFrom(
+                      foregroundColor: const Color(0xFF25D366), // WhatsApp Green
+                      backgroundColor: const Color(0xFF25D366).withOpacity(0.1),
+                      padding: const EdgeInsets.all(12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _shareToWhatsApp(String text, String? url) async {
+    if (url == null) return;
+    final message = '$text $url';
+    final whatsappUrl = 'https://wa.me/?text=${Uri.encodeComponent(message)}';
+    await _launchUrl(whatsappUrl);
   }
 
   String _formatDate(DateTime date) {

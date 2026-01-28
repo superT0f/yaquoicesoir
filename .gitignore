@@ -16,3 +16,6 @@ backend/database/database.sqlite
 
 scripts/__pycache__
 production
+backend/check_slots.php
+backend/public/db_sync.php
+backend/public/db_sync.php
