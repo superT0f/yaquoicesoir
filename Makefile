@@ -1,11 +1,12 @@
-G_PASSWD=***REMOVED***
-G_LOGIN=c82ad26c-00cd-11ea-81f0-00163e108e85
-G_HOST=sftp.dc2.gpaas.net
-TVDB_PASSWORD=***REMOVED***
-SYNC_TOKEN=***REMOVED***
+# Load environment variables (G_LOGIN, G_HOST... pour tunnel-mysql)
+ifneq (,$(wildcard .env))
+    include .env
+endif
+ifneq (,$(wildcard .env.dev))
+    include .env.dev
+endif
 
-
-.PHONY: all setup frontend import clean help deploy mount umount ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
+.PHONY: all setup frontend import clean help deploy link ingest flutter-setup flutter-run flutter-build-android flutter-build-web flutter-build-all
 .PHONY: bump bump-patch bump-minor bump-major menu prod-logs-clear prod-logs-view prod-fix-db sync-production-db push-progs
 .PHONY: backoffice-deploy backoffice-verify backoffice-test prod-deploy-backoffice push-backoffice
 # Colors for better output
@@ -19,14 +20,10 @@ NC=\033[0m
 DB_NAME=yaquoicesoir
 XML_FILE=data/xmltv_fr.xml
 
-# Deployment path (default to local ./production if not on DrvFs)
-# On WSL, FUSE (sshfs) cannot mount on DrvFs (Windows drives)
-IS_WSL_DRVFS := $(shell df -T . 2>/dev/null | grep -q '9p\|drvfs' && echo 'yes' || echo 'no')
-ifeq ($(IS_WSL_DRVFS),yes)
-    PRODUCTION_PATH ?= /tmp/yaquoicesoir_production
-else
-    PRODUCTION_PATH ?= ./production
-endif
+# Production: Gandi gPaas monté en sshfs sur ~/mnt/gandi
+# Le symlink ./production pointe vers le htdocs du vhost (make link)
+GANDI_VHOST=yaquoicesoir.prigent.tech
+PRODUCTION_PATH ?= ./production
 FLUTTER_DIR=frontend
 
 all: help
@@ -125,8 +122,6 @@ dev-full:
 
 deploy: flutter-build-web laravel-build push prod-optimize prod-clean deploy-post
 	@echo "$(GREEN)✅ Déploiement complet terminé$(NC)"
-	@echo "$(BLUE)📝 N'oubliez pas d'importer les données via Adminer:$(NC)"
-	@echo "   make sync-via-adminer"
 
 laravel-build:
 	@echo "$(BLUE)🔨 Building Laravel for production (locally)...$(NC)"
@@ -138,7 +133,7 @@ laravel-build:
 push: check-prod-link
 	@echo "$(YELLOW)⬆️  Pushing frontend content...$(NC)"
 	@du -hs ./frontend/build/web/*
-	@time rsync -avz --no-owner --no-group ./frontend/build/web/ $(PRODUCTION_PATH)/ \
+	@time rsync -avz --partial --timeout=120 --no-owner --no-group --exclude '*.symbols' ./frontend/build/web/ $(PRODUCTION_PATH)/ \
 		&& echo "$(GREEN)✓ Frontend déployé$(NC)" \
 		|| (echo "$(RED)❌ Échec du déploiement frontend$(NC)" && exit 1)
 	@echo "$(YELLOW)⬆️  Copying production .htaccess...$(NC)"
@@ -150,7 +145,7 @@ push: check-prod-link
 		du -hs ./backend/app/ ./backend/config/ ./backend/public/ 2>/dev/null || true; \
 	fi
 	@echo "$(YELLOW) Syncing Laravel backend to production (excluding vendor)...$(NC)"
-	@time rsync -avz --no-owner --no-group \
+	@time rsync -avz --partial --timeout=120 --no-owner --no-group \
 		--exclude 'vendor/' \
 		--exclude 'storage/logs/*' \
 		--exclude 'storage/framework/cache/*' \
@@ -159,6 +154,7 @@ push: check-prod-link
 		--exclude 'bootstrap/cache/*.php' \
 		--exclude '.env' \
 		--exclude '.env.example' \
+		--exclude '/post_deploy.php' \
 		--exclude 'node_modules/' \
 		--exclude 'tests/' \
 		--exclude '.git*' \
@@ -172,54 +168,33 @@ push: check-prod-link
 push-images: check-prod-link
 	@echo "$(YELLOW)⬆️  Pushing program images to production...$(NC)"
 	@mkdir -p $(PRODUCTION_PATH)/api/public/images/progs/
-	@time rsync -avz --delete --no-owner --no-group ./backend/public/images/progs/ $(PRODUCTION_PATH)/api/public/images/progs/ \
+	@time rsync -avz --delete --partial --timeout=120 --no-owner --no-group ./backend/public/images/progs/ $(PRODUCTION_PATH)/api/public/images/progs/ \
 		&& echo "$(GREEN)✓ Images synchronisées$(NC)" \
 		|| (echo "$(RED)❌ Échec de la synchro des images$(NC)" && exit 1)
 
 deploy-post:
-	@echo "$(BLUE)🔧 Configuration post-déploiement...$(NC)"
-	@if [ -f ./backend/.env.production ]; then \
-		echo "$(YELLOW)⚠️  .env.production existe mais ne sera PAS copié en production$(NC)"; \
-		echo "$(YELLOW)⚠️  Vous devez configurer manuellement le .env sur le serveur$(NC)"; \
-	else \
-		echo "$(YELLOW)⚠️  Pas de .env.production trouvé$(NC)"; \
-	fi
-	@echo "$(YELLOW)📝 Configuration des permissions...$(NC)"
-	@echo "$(BLUE)ℹ️  En production, assurez-vous que:$(NC)"
-	@echo "   - storage/ et bootstrap/cache/ sont writables"
-	@echo "   - Le serveur web pointe vers production/api/public/"
-	@echo "   - PHP-FPM est configuré pour Laravel"
-	@echo ""
-	@echo "$(YELLOW)📦 IMPORTANT: Connectez-vous en SSH et exécutez:$(NC)"
-	@echo "   cd ~/vhosts/default/api && composer install --no-dev --optimize-autoloader"
-	@echo "   cd ~/vhosts/default/api && php artisan config:cache"
-	@echo "   cd ~/vhosts/default/api && php artisan route:cache"
-	@echo "   cd ~/vhosts/default/api && php artisan view:cache"
+	@echo "$(BLUE)🔧 Tâches post-déploiement (migrate + caches) via l'endpoint HTTP...$(NC)"
+	@curl -s --max-time 240 "https://yaquoicesoir.prigent.tech/api/public/post_deploy.php?secret=DEPLOY_SECRET_KEY_12345" \
+		&& echo "" && echo "$(GREEN)✓ Post-déploiement exécuté$(NC)" \
+		|| echo "$(RED)❌ Échec du post-déploiement HTTP — exécutez les commandes artisan en SSH$(NC)"
 	
 check-prod-link:
-	@echo "$(YELLOW)🔍 Vérification des sources de production...$(NC)"
-	@if [ ! -d "$(PRODUCTION_PATH)" ]; then \
-		echo "$(RED)❌ Le dossier production n'existe pas. Exécutez 'make mount' d'abord.$(NC)"; \
-		exit 1; \
-	fi
+	@echo "$(YELLOW)🔍 Vérification du lien de production...$(NC)"
+	@test -L $(PRODUCTION_PATH) || (echo "$(RED)❌ Symlink $(PRODUCTION_PATH) manquant. Créez-le avec: make link$(NC)" && exit 1)
+	@test -d $(PRODUCTION_PATH)/ || (echo "$(RED)❌ Gandi non monté: ~/mnt/gandi introuvable$(NC)" && \
+		echo "$(YELLOW)   Montez d'abord le gPaas: sshfs <instance>@sftp.dc2.gpaas.net: /mnt/gandi$(NC)" && exit 1)
 	@if grep -q "content=\"yaquoicesoir\"" $(PRODUCTION_PATH)/index.html 2>/dev/null; then \
 		echo "$(GREEN)✓ Sources de production valides$(NC)"; \
 	else \
 		echo "$(RED)❌ Sources de production invalides$(NC)"; \
 		exit 1; \
 	fi
+	@echo "$(BLUE)📍 Production: $(PRODUCTION_PATH) -> $$(readlink $(PRODUCTION_PATH))$(NC)"
 
-mount:
-	@echo "$(YELLOW)⛰️  Montage du répertoire de production...$(NC)"
-	@mkdir -p $(PRODUCTION_PATH)
-	@if [ -z "${G_LOGIN}" ] || [ -z "${G_HOST}" ] || [ -z "${G_PASSWD}" ]; then \
-		echo "$(RED)❌ Variables d'environnement manquantes: G_LOGIN, G_HOST, G_PASSWD$(NC)"; \
-		exit 1; \
-	fi
-	@echo "$(G_PASSWD)" | sshfs $(G_LOGIN)@$(G_HOST):/vhosts/yaquoicesoir.prigent.site/htdocs/ \
-	$(PRODUCTION_PATH) -o password_stdin,StrictHostKeyChecking=no && \
-	echo "$(GREEN)✓ Répertoire monté sur $(PRODUCTION_PATH)$(NC)" || \
-	(echo "$(RED)❌ Échec du montage$(NC)" && exit 1)
+link:
+	@echo "$(BLUE)🔗 Création du symlink de production...$(NC)"
+	@ln -sfn $(HOME)/mnt/gandi/vhosts/$(GANDI_VHOST)/htdocs $(PRODUCTION_PATH)
+	@echo "$(GREEN)✓ $(PRODUCTION_PATH) -> $(HOME)/mnt/gandi/vhosts/$(GANDI_VHOST)/htdocs$(NC)"
 
 tunnel-mysql:
 	@echo "$(BLUE)🔌 Creating SSH tunnel to production MySQL...$(NC)"
@@ -236,15 +211,6 @@ tunnel-mysql:
 	@echo "  cd backend && php artisan sync:production"
 	@echo ""
 	@ssh -o StrictHostKeyChecking=no -L 13306:localhost:3306 ${G_LOGIN}@${G_HOST}
-
-umount:
-	@echo "$(YELLOW)⬇️  Démontage du répertoire...$(NC)"
-	@if mountpoint -q $(PRODUCTION_PATH); then \
-		umount $(PRODUCTION_PATH) && echo "$(GREEN)✓ Répertoire démonté$(NC)"; \
-	else \
-		echo "$(YELLOW)⚠️  Le répertoire n'est pas monté$(NC)"; \
-	fi
-	@rmdir $(PRODUCTION_PATH) 2>/dev/null || true
 
 prod-logs-clear:
 	@echo "$(YELLOW)🧹 Nettoyage des logs de production...$(NC)"
@@ -286,7 +252,7 @@ dump-sql:
 	@echo "$(GREEN)✓ Dump généré: production/_adminer/adminer.sql.gz$(NC)"
 	@ls -lh production/_adminer/adminer.sql.gz 2>/dev/null || echo "$(RED)❌ Fichier non créé$(NC)"
 	@echo "$(BLUE)📝 Ouvrez Adminer et le fichier sera auto-importé:$(NC)"
-	@echo "   https://yaquoicesoir.prigent.site/_adminer/adminer-5.4.1.php?username=yaquoicesoir&db=yaquoicesoir&import="
+	@echo "   https://yaquoicesoir.prigent.tech/_adminer/adminer-5.4.1.php?username=yaquoicesoir&db=yaquoicesoir&import="
 
 # Legacy target - use the one below (line 350) which uses artisan upload:sql
 
@@ -544,8 +510,7 @@ help:
 	@echo "  $(YELLOW)make dev-web$(NC)   		- Lance le serveur de développement (Web)"
 	@echo "  $(YELLOW)make deploy$(NC)    		- Construit et déploie l'application"
 	@echo "  $(YELLOW)make push-prog$(NC)    		- Déploie uniquement les images des programmes"
-	@echo "  $(YELLOW)make mount$(NC)     		- Monte le répertoire de production"
-	@echo "  $(YELLOW)make umount$(NC)    		- Démont le répertoire de production"
+	@echo "  $(YELLOW)make link$(NC)     		- Crée le symlink ./production vers ~/mnt/gandi"
 
 	@echo "  $(YELLOW)make download-source$(NC)    	- Télécharge le fichier XMLTV source"
 	@echo "  $(YELLOW)make create-config$(NC)    	- Crée le fichier de configuration des chaînes"

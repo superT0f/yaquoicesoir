@@ -26,13 +26,6 @@ class TimelineScreen extends StatefulWidget {
 }
 
 class _TimelineScreenState extends State<TimelineScreen> {
-  // Track visibility of prime time columns
-  final Map<int, bool> _primeTimeVisibility = {
-    1: true,
-    2: true,
-    3: true,
-  };
-
   // Define the channel order
   final List<String> channelOrder = Channels.channelNames;
 
@@ -72,8 +65,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // _buildPrimeTimeFilterHeader(),
-          // const SizedBox(height: 5),
           Expanded(
             child: ListView(
               children: [
@@ -96,144 +87,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-// In frontend/lib/screens/timeline_screen.dart
-
-// Replace the _buildPrimeTimeFilterHeader method with this optimized version
-  Widget _buildPrimeTimeFilterHeader() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 0),
-      padding: const EdgeInsets.all(0),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      child: Column(
-        children: [
-          // Compact timeline visualization with integrated toggle functionality
-          Container(
-            height: 20, // Slightly increased to accommodate one-line format
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              children: [
-                _buildPrimeTimeSegment(1, '20:35-22:00', Colors.red),
-                _buildPrimeTimeSegment(2, '22:00-00:00', Colors.orange),
-                _buildPrimeTimeSegment(3, '00:00-02:00', Colors.blue),
-              ],
-            ),
-          ),
-          // const SizedBox(height: 8),
-          // Status indicator
-          _buildVisibilityStatus(),
-        ],
-      ),
-    );
-  }
-
-// Even more compact version with shorter labels
-  Widget _buildPrimeTimeSegment(int slot, String timeRange, Color color) {
-    final isVisible = _primeTimeVisibility[slot] ?? true;
-
-    // Use shorter time range for better fit
-    final shortTimeRange = timeRange
-        .replaceAll('20:35-22:00', '20h35')
-        .replaceAll('22:00-00:00', '22h00')
-        .replaceAll('00:00-02:00', '00h00');
-
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 0),
-        decoration: BoxDecoration(
-          color: isVisible ? color : Colors.grey.shade200,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: () => _togglePrimeTimeVisibility(slot),
-            borderRadius: BorderRadius.circular(4),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Compact icon and text
-                  Icon(
-                    isVisible ? Icons.visibility : Icons.visibility_off,
-                    size: 10,
-                    color: isVisible ? Colors.white : Colors.grey.shade600,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    shortTimeRange,
-                    style: TextStyle(
-                      color: isVisible ? Colors.white : Colors.grey.shade600,
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-// Add this helper method to show current visibility status
-  Widget _buildVisibilityStatus() {
-    final visibleCount = _primeTimeVisibility.values.where((v) => v).length;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (visibleCount == 0) ...[
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _primeTimeVisibility[1] = true;
-                _primeTimeVisibility[2] = true;
-                _primeTimeVisibility[3] = true;
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.blue,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Text(
-                'Tout afficher',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-// Remove the old _buildTimelineSegment and _buildCompactToggleButton methods entirely
-
-// Update the _togglePrimeTimeVisibility method if it exists, or add it:
-  void _togglePrimeTimeVisibility(int primeTimeSlot) {
-    setState(() {
-      _primeTimeVisibility[primeTimeSlot] =
-          !_primeTimeVisibility[primeTimeSlot]!;
-    });
-  }
-
-// Update _buildChannelSection to be more compact and support alternating alignment
   Widget _buildChannelSection(
     BuildContext context,
     String channelName,
@@ -313,16 +166,16 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
     final directButton = (hasLiveUrl && widget.isLiveActive)
         ? SizedBox(
-            height: 20, // Even smaller
+            height: 30,
             child: FilledButton.icon(
               onPressed: () => onTap!(),
-              icon: const Icon(Icons.live_tv, size: 10),
+              icon: const Icon(Icons.live_tv, size: 14),
               label: const Text('Direct',
-                  style: TextStyle(fontSize: 8, fontWeight: FontWeight.bold)),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(4),
                 ),
@@ -344,18 +197,13 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   Widget _buildProgrammesGrid(Map<int, List<Programme>> channelProgrammes) {
-    final visibleSlots =
-        [1, 2, 3].where((slot) => _primeTimeVisibility[slot]!).toList();
+    const visibleSlots = [1, 2, 3];
     final visibleProgrammes = <Programme>[];
 
     for (final slot in visibleSlots) {
       if (channelProgrammes[slot] != null) {
         visibleProgrammes.addAll(channelProgrammes[slot]!);
       }
-    }
-
-    if (visibleProgrammes.isEmpty) {
-      return _buildEmptyProgrammesState();
     }
 
     // Dynamic grid configuration based on visible slots
@@ -429,67 +277,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     }
   }
 
-  Widget _buildEmptyProgrammesState() {
-    final visibleCount = _primeTimeVisibility.values.where((v) => v).length;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.filter_alt_off,
-              size: 48,
-              color: Colors.grey.shade400,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              visibleCount == 0
-                  ? 'Tous les créneaux sont masqués'
-                  : 'Aucun programme pour les créneaux visibles',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              visibleCount == 0
-                  ? 'Activez au moins un créneau dans le filtre'
-                  : 'Essayez de changer de date ou de chaîne',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 14,
-              ),
-            ),
-            if (visibleCount == 0) ...[
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _primeTimeVisibility[1] = true;
-                    _primeTimeVisibility[2] = true;
-                    _primeTimeVisibility[3] = true;
-                  });
-                },
-                icon: const Icon(Icons.visibility),
-                label: const Text('Afficher tous les créneaux'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildOptimizedProgrammeCard(Programme programme) {
-    final visibleSlotCount = _primeTimeVisibility.values.where((v) => v).length;
-    final isWideLayout = visibleSlotCount <= 2;
-
     return GestureDetector(
       onTap: () => widget.onProgramTap(programme),
       child: Card(
@@ -509,9 +297,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         '${AppConfig.baseUrl}/images/progs/${programme.id}.png',
                     fit: BoxFit.cover,
                     placeholder: (context, url) =>
-                        _buildPlaceholderContent(programme, isWideLayout),
+                        _buildPlaceholderContent(programme),
                     errorWidget: (context, url, error) =>
-                        _buildPlaceholderContent(programme, isWideLayout),
+                        _buildPlaceholderContent(programme),
                   ),
                 ),
               ),
@@ -554,12 +342,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               _formatTime(programme.startTime),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10, // Reduced from 12
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
-                          if (_isLive(programme))
+                          if (widget.isLiveActive && _isLive(programme))
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 3, vertical: 1),
@@ -571,7 +359,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 'DIRECT',
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 7, // Reduced from 8
+                                  fontSize: 9,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -587,7 +375,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               '${programme.durationMinutes}m',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10, // Reduced from 12
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -601,30 +389,32 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         children: [
                           Row(children: [
                             // Title
-                            Text(
-                              programme.title,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9, // Reduced from 10
-                                fontWeight: FontWeight.w600,
-                                shadows: [
-                                  Shadow(
-                                    blurRadius: 3,
-                                    color: Colors.black87,
-                                  ),
-                                ],
+                            Expanded(
+                              child: Text(
+                                programme.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  shadows: [
+                                    Shadow(
+                                      blurRadius: 3,
+                                      color: Colors.black87,
+                                    ),
+                                  ],
+                                ),
+                                maxLines: 2, // Fixed to 2 to avoid overflow
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 2, // Fixed to 2 to avoid overflow
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(width: 4),
                             Icon(
                               _getCategoryIcon(programme.category),
-                              size: 14, // Reduced from 20
+                              size: 16,
                               color: Colors.grey.shade400,
                             ),
                           ]),
-                          if (_isLive(programme)) ...[
+                          if (widget.isLiveActive && _isLive(programme)) ...[
                             const SizedBox(height: 4),
                             _buildLiveProgressBar(programme),
                           ],
@@ -637,7 +427,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
                                 programme.category,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 7, // Reduced from 8
+                                  fontSize: 9,
                                   fontWeight: FontWeight.w500,
                                   shadows: [
                                     Shadow(
@@ -652,14 +442,14 @@ class _TimelineScreenState extends State<TimelineScreen> {
                               Row(
                                 children: [
                                   const Icon(Icons.star,
-                                      size: 7, color: Colors.amber),
+                                      size: 9, color: Colors.amber),
                                   const SizedBox(width: 1),
                                   Text(
                                     programme.importanceScore
                                         .toStringAsFixed(1),
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 7, // Reduced from 8
+                                      fontSize: 9,
                                       fontWeight: FontWeight.bold,
                                       shadows: [
                                         Shadow(
@@ -686,7 +476,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  Widget _buildPlaceholderContent(Programme programme, bool isWideLayout) {
+  Widget _buildPlaceholderContent(Programme programme) {
     final String category = programme.category.toLowerCase();
     String placeholderUrl = AppConfig.placeholderImages['default']!;
 
@@ -702,7 +492,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       placeholderUrl = AppConfig.placeholderImages['news']!;
 
     return Container(
-      color: const Color(0xFF0A0A0A), // Dark night background
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -742,9 +532,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
               children: [
                 Text(
                   programme.title,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
-                    fontSize: isWideLayout ? 11 : 9,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                   maxLines: 2,
@@ -752,9 +542,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
                 Text(
                   programme.category,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white70,
-                    fontSize: isWideLayout ? 9 : 7,
+                    fontSize: 10,
                   ),
                 ),
               ],
@@ -860,7 +650,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       height: 2,
       margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white10,
+        color: Theme.of(context).colorScheme.outlineVariant,
         borderRadius: BorderRadius.circular(1),
       ),
       child: Stack(
@@ -871,7 +661,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             height: 2,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.05),
+              color: Theme.of(context).colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(1),
             ),
           ),

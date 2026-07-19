@@ -24,7 +24,7 @@ echo "Starting post-deployment tasks on production server...\n";
 echo "======================================================\n\n";
 
 // Production server URL
-$productionUrl = 'https://yaquoicesoir.prigent.site/api/post_deploy.php';
+$productionUrl = 'https://yaquoicesoir.prigent.tech/api/post_deploy.php';
 
 // Build the URL with the secret
 $deployUrl = "$productionUrl?secret=$requiredSecret";

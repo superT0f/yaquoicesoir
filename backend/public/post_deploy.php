@@ -15,7 +15,7 @@ if ($secret !== $requiredSecret) {
 }
 
 // Security check - only allow execution from specific domains (if needed)
-$allowedReferers = ['yaquoicesoir.prigent.site', 'localhost'];
+$allowedReferers = ['yaquoicesoir.prigent.tech', 'localhost'];
 $referer = parse_url($_SERVER['HTTP_REFERER'] ?? '', PHP_URL_HOST);
 $host = $_SERVER['HTTP_HOST'] ?? '';
 
@@ -31,8 +31,10 @@ echo "Starting post-deployment tasks...\n";
 echo "==================================\n\n";
 
 $baseDir = __DIR__ . '/../';
+// NOTE: pas de "composer install" ici — le vendor est synchronisé par rsync
+// et composer dépasserait le timeout FPM (~240s) du gPaas.
 $commands = [
-    "cd $baseDir && composer.phar install --no-dev --optimize-autoloader",
+    "cd $baseDir && php artisan migrate --force",
     "cd $baseDir && php artisan config:cache",
     "cd $baseDir && php artisan route:cache",
     "cd $baseDir && php artisan view:cache",

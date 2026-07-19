@@ -32,7 +32,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'url' => env('APP_URL', 'https://yaquoicesoir.prigent.site'),
+    'url' => env('APP_URL', 'https://yaquoicesoir.prigent.tech'),
 
     'asset_url' => env('ASSET_URL'),
 

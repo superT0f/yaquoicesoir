@@ -26,6 +26,8 @@ class _ChannelFilterState extends State<ChannelFilter> {
   }
 
   void _showFilterDialog(BuildContext context) {
+    // Resync with the current selection (it may have changed externally)
+    _tempSelectedChannels = Set.from(widget.selectedChannels);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -52,7 +54,8 @@ class _ChannelFilterState extends State<ChannelFilter> {
                     spacing: 8,
                     runSpacing: 8,
                     children: widget.availableChannels.map((channel) {
-                      final isSelected = _tempSelectedChannels.contains(channel);
+                      final isSelected =
+                          _tempSelectedChannels.contains(channel);
                       return FilterChip(
                         label: Text(channel),
                         selected: isSelected,

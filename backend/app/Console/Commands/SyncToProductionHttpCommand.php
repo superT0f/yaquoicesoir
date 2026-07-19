@@ -18,7 +18,7 @@ class SyncToProductionHttpCommand extends Command
         $this->newLine();
 
         $token = env('SYNC_TOKEN');
-        $productionUrl = 'https://yaquoicesoir.prigent.site/api/sync_endpoint.php';
+        $productionUrl = 'https://yaquoicesoir.prigent.tech/api/sync_endpoint.php';
 
         if (!$token) {
             $this->error("❌ SYNC_TOKEN not found in .env");

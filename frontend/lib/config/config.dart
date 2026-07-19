@@ -5,7 +5,7 @@ class AppConfig {
   // Use localhost for development, production URL for release builds
   static String get baseUrl => kDebugMode
       ? 'http://localhost:8000'
-      : 'https://yaquoicesoir.prigent.site';
+      : 'https://yaquoicesoir.prigent.tech';
 
   static String get apiBaseUrl => '$baseUrl/api';
   static String get assetsBaseUrl => '$baseUrl/assets/images';

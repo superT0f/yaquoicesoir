@@ -33,7 +33,7 @@ class YaQuoiCeSoirApp extends StatelessWidget {
         fontFamily: 'Roboto',
       ),
       home: const HomeScreen(),
-      debugShowCheckedModeBanner: true,
+      debugShowCheckedModeBanner: false,
     );
   }
 }

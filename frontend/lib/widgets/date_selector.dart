@@ -14,7 +14,7 @@ class DateSelector extends StatelessWidget {
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: selectedDate,
-      firstDate: DateTime(2026),
+      firstDate: DateTime(2024),
       lastDate: DateTime(2030),
       initialEntryMode: DatePickerEntryMode.calendarOnly,
     );

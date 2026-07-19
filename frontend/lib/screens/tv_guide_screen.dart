@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:yaquoicesoir/models/programme.dart';
 import 'package:yaquoicesoir/services/api_service.dart';
 import 'package:yaquoicesoir/utils/date_utils.dart' as date_utils;
-import 'package:yaquoicesoir/widgets/footer.dart';
 import 'package:yaquoicesoir/widgets/loading_widget.dart';
 import 'package:yaquoicesoir/widgets/channel_filter.dart';
 import 'package:yaquoicesoir/widgets/date_selector.dart';
@@ -34,7 +33,7 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
   List<String> _availableChannels = Channels.channelNames;
-  
+
   @override
   void initState() {
     super.initState();
@@ -98,12 +97,15 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
     );
   }
 
-
   void _onDateChanged(DateTime newDate) {
     setState(() {
       _selectedDate = newDate;
     });
     _loadProgrammes();
+  }
+
+  void _shiftDate(int days) {
+    _onDateChanged(_selectedDate.add(Duration(days: days)));
   }
 
   void _onFilterChanged(Set<String> selectedChannels) {
@@ -139,6 +141,15 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
           color: Theme.of(context).colorScheme.inversePrimary.withOpacity(0.3),
           child: Row(
             children: [
+              // Previous day
+              if (!_isSearching)
+                IconButton(
+                  icon: const Icon(Icons.chevron_left, size: 20),
+                  onPressed: () => _shiftDate(-1),
+                  tooltip: 'Jour précédent',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
               // Date display
               Expanded(
                 child: _isSearching
@@ -158,14 +169,31 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
                           });
                         },
                       )
-                    : Text(
-                        _buildCompactDateDisplay(),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                    : InkWell(
+                        onTap: () => _showDateSelector(context),
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 8, horizontal: 4),
+                          child: Text(
+                            _buildCompactDateDisplay(),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
               ),
+              // Next day
+              if (!_isSearching)
+                IconButton(
+                  icon: const Icon(Icons.chevron_right, size: 20),
+                  onPressed: () => _shiftDate(1),
+                  tooltip: 'Jour suivant',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                ),
               // Action buttons
               if (_isSearching)
                 IconButton(
@@ -216,7 +244,6 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
           backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         ),
         body: bodyContent,
-        bottomNavigationBar: const Footer(),
       );
     } else {
       return bodyContent;
@@ -245,7 +272,6 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
     }
   }
 
-
   Widget _buildBody() {
     if (_isLoading && _programmes.isEmpty) {
       return const LoadingWidget();
@@ -271,12 +297,15 @@ class _TvGuideScreenState extends State<TvGuideScreen> {
       return _buildEmptyWidget();
     }
 
-    return TimelineScreen(
-      programmes: _filteredProgrammes,
-      onProgramTap: _showProgramDetails,
-      searchQuery: _searchQuery,
-      isLiveActive: widget.isLiveActive,
-      selectedDate: _selectedDate,
+    return RefreshIndicator(
+      onRefresh: _loadProgrammes,
+      child: TimelineScreen(
+        programmes: _filteredProgrammes,
+        onProgramTap: _showProgramDetails,
+        searchQuery: _searchQuery,
+        isLiveActive: widget.isLiveActive,
+        selectedDate: _selectedDate,
+      ),
     );
   }
 
